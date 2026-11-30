@@ -41,7 +41,8 @@ $('reactionsToggle').onchange=()=>{reactions.enabled=$('reactionsToggle').checke
 function action(k){if(busy||$(k).disabled)return;if(k==='deal'){roundStart=game.balance;if(!game.start())return;previousDealer=0;previousHands=[]}else game[k]();render(true);save();if(game.phase==='result'){save();showCue(reactions.result(roundStart,game.balance))}else if(k==='deal')showCue(reactions.cue('deal'));else showCue(reactions.cue(k==='stand'?'reveal':'idle'));scheduleIdle()}
 for(const k of ['deal','hit','stand','double','split'])$(k).onclick=()=>action(k);for(const [k,d] of [['plus',1000],['minus',-1000]])$(k).onclick=()=>{if($(k).disabled)return;game.bet=Math.max(1000,Math.min(50000,game.balance,game.bet+d));render();save()};$('reset').onclick=()=>{if(!confirm('Rozpocząć nową sesję i wyzerować statystyki?'))return;game=new RR.Blackjack();previousDealer=0;previousHands=[];clearTimeout(idleTimer);showCue(null);render();save()};document.addEventListener('keydown',e=>{if(!$('settings').hidden||['BUTTON','INPUT'].includes(e.target.tagName))return;if(e.code==='Space'){e.preventDefault();action(game.phase==='play'?'stand':'deal')}if(e.key.toLowerCase()==='d')action('hit')});function dialog(title,txt){$('toggleLabel').hidden=title!=='USTAWIENIA';$('reset').hidden=title!=='USTAWIENIA';$('dialogTitle').textContent=title;$('dialogText').textContent=txt;$('settings').hidden=false;}$('navGame').onclick=$('closeSettings').onclick=()=>{$('settings').hidden=true};$('navSettings').onclick=()=>dialog('USTAWIENIA','Blackjack 3:2. Krupierka stoi na 17. Wirtualne PLN, bez wpłat i wypłat.');$('navStats').onclick=()=>dialog('OSIĄGNIĘCIA','Rozdania: '+game.rounds+' • Wygrane: '+game.wins);$('navRooms').onclick=()=>dialog('POKOJE','Dostępny: Red Room (1:1). Pozostałe lokale nie są jeszcze wdrożone.');$('navPlayers').onclick=()=>dialog('UCZESTNICZKI','Dostępna krupierka Red Room. Tryb grupowy w przygotowaniu.');$('navGallery').onclick=()=>dialog('GALERIA','Brak odblokowanych materiałów. Galeria nie jest jeszcze wdrożona.');$('navExit').onclick=()=>dialog('PAUZA','Możesz zamknąć kartę przeglądarki lub wrócić do gry.');render();$('runtimeNotice').hidden=true;
 function careerModel(){
- const tiers=[{name:"Melina",min:0,maxBet:100000,step:50,color:"#846b48",desc:"Piwnica • stare karty i drobiazgi",coins:[["Zegarek",2500,"⌚"],["Zapalniczka",500,"▰"],["Moneta",100,"●"],["Kapsel",50,"◉"],["Grosz",1,"·"]]},
+ const tiers=[{name:"Melina I – Piwnica",min:0,maxBet:30000,step:50,color:"#846b48",desc:"Piwnica • stare karty i drobiazgi",coins:[["Zapalniczka",500,"▰"],["Moneta",100,"●"],["Kapsel",50,"◉"],["Grosz",1,"·"]]},
+ {name:"Melina II – Rudera",min:30000,maxBet:100000,step:100,color:"#985a43",desc:"Rudera • monety i drobne przedmioty",coins:[["Zegarek",2500,"⌚"],["Paczka CONDOMS",1000,"▣"],["Zapalniczka",500,"▰"],["Moneta 2 zł",200,"●"],["Moneta 1 zł",100,"●"],["Kapsel",50,"◉"],["Grosz",1,"·"]]},
  {name:"Zaplecze",min:100000,maxBet:500000,step:100,color:"#8e43aa",desc:"Zaplecze klubu • wymięte banknoty",coins:[["Stary telefon",15000,"▣"],["Banknot 50 zł",5000,"▤"],["Banknot 20 zł",2000,"▤"],["Banknot 10 zł",1000,"▤"],["Moneta 5 zł",500,"●"],["Moneta 1 zł",100,"●"],["Grosz",1,"·"]]},
  {name:"Nocny klub",min:500000,maxBet:2500000,step:1000,color:"#3d86bd",desc:"Klub • gotówka i sprzęt",coins:[["Banknot 200 zł",20000,"▤"],["Banknot 100 zł",10000,"▤"],["Banknot 50 zł",5000,"▤"],["Moneta 5 zł",500,"●"],["Moneta 1 zł",100,"●"],["Grosz",1,"·"]]},
  {name:"Red Room",min:2500000,maxBet:10000000,step:2500,color:"#d33446",desc:"Zatwierdzony pokój • żetony",coins:[["Żeton 1000 zł",100000,"◉"],["Żeton 500 zł",50000,"◉"],["Żeton 100 zł",10000,"◉"],["Moneta 1 zł",100,"●"],["Grosz",1,"·"]]},
@@ -49,6 +50,7 @@ function careerModel(){
  {name:"Penthouse",min:50000000,maxBet:1000000000,step:50000,color:"#b6b8bf",desc:"Apartament • majątek i nieruchomości",coins:[["Plakietka 100 000 zł",10000000,"▰"],["Plakietka 25 000 zł",2500000,"▰"],["Żeton 1000 zł",100000,"◉"],["Żeton 100 zł",10000,"◉"],["Moneta 1 zł",100,"●"],["Grosz",1,"·"]]},
  {name:"Elita",min:1000000000,maxBet:100000000000,step:100000,color:"#d4b44f",desc:"Rezydencja • największe majątki",coins:[["Plakietka 1 000 000 zł",100000000,"▰"],["Plakietka 100 000 zł",10000000,"▰"],["Żeton 1000 zł",100000,"◉"],["Żeton 100 zł",10000,"◉"],["Moneta 1 zł",100,"●"],["Grosz",1,"·"]]}];
  const assets=[["Stary telefon",15000,1],["Używany zegarek",25000,1],["Smartfon",100000,2],["Pierścionek",150000,2],["Markowy zegarek",300000,2],["Sztabka złota",5000000,4],["Samochód – dokument własności",7500000,4],["Mieszkanie – akt własności",50000000,5],["Dom – akt własności",100000000,5],["Rezydencja – akt własności",1000000000,6],["Jacht – dokument własności",2500000000,6],["Udziały w klubie",5000000000,6]];
+ assets.forEach(a=>a[2]++);
  const tier=n=>tiers.reduce((i,t,j)=>n>=t.min?j:i,0);
  const value=owned=>assets.reduce((n,a,i)=>n+(owned[i]||0)*a[1],0);
  function wallet(n,i){let rem=Math.max(0,Math.floor(n));return tiers[i].coins.map(([name,price,icon])=>{const qty=i===0&&n<=500&&price>50?0:Math.floor(rem/price);rem-=qty*price;return {name,price,icon,qty}}).filter(x=>x.qty);}
@@ -63,14 +65,14 @@ function collateralModel(M){
 }
 function installCareer(){
  const M=careerModel(), C=collateralModel(M), key="rr21-career-v04", fmt=money;
- let state={owned:[],peak:500,room:null,practice:false,history:[],settings:true};
- try{const x=JSON.parse(localStorage.getItem(key)||"null");if(x&&typeof x==="object"){state={...state,...x};if(!Array.isArray(state.owned))state.owned=[];if(!Array.isArray(state.history))state.history=[];game=new RR.Blackjack(x.game||{balance:500,bet:50});if(game.phase!=="play")game.bet=Math.max(1,Math.min(game.balance||1,x.game?.bet||50));}else game=new RR.Blackjack({balance:500,bet:50});}catch(e){game=new RR.Blackjack({balance:500,bet:50});}
+ let state={schema:5,owned:[],peak:500,room:null,practice:false,history:[],settings:true};
+ try{const x=JSON.parse(localStorage.getItem(key)||"null");if(x&&typeof x==="object"){state={...state,...x};if(x.schema!==5){if(Number.isInteger(state.room)&&state.room>=1&&state.room<=6)state.room++;state.schema=5;}if(!Array.isArray(state.owned))state.owned=[];if(!Array.isArray(state.history))state.history=[];game=new RR.Blackjack(x.game||{balance:500,bet:50});if(game.phase!=="play")game.bet=Math.max(1,Math.min(game.balance||1,x.game?.bet||50));}else game=new RR.Blackjack({balance:500,bet:50});}catch(e){game=new RR.Blackjack({balance:500,bet:50});}
  if(game.phase!=="play")game.bet=Math.max(1,Math.min(game.balance||1,game.bet));
  if(!Number.isInteger(state.selectedAsset))state.selectedAsset=null;if(!state.escrow||game.phase!=="play"||!M.assets[state.escrow.id]||state.escrow.price!==M.assets[state.escrow.id][1])state.escrow=null;
  // Restore the exact saved wager, including sub-10 PLN hands; constructor's legacy clamp is removed in HTML.
  const wealth=()=>game.balance+M.value(state.owned)+(game.phase==="play"?game.wagers.reduce((a,b)=>a+b,0):0);
  const level=()=>M.tier(wealth());
- const room=()=>state.practice?3:state.room===null?level():Math.min(level(),state.room);
+ const room=()=>state.practice?4:state.room===null?level():Math.max(0,Math.min(level(),Number.isInteger(state.room)?state.room:level()));
  const stakeLimit=()=>Math.min(game.balance,M.tiers[room()].maxBet);
  const selected=()=>C.eligible(state.selectedAsset,state.owned,room())?M.assets[state.selectedAsset]:null;
  const clearSelection=()=>{state.selectedAsset=null;game.bet=Math.max(1,Math.min(stakeLimit()||1,game.bet));};
@@ -96,7 +98,7 @@ function installCareer(){
  const oldRender=render; const oldAction=action;
  save=persist;
  buttons=function(){const play=game.phase==="play",lim=stakeLimit(),asset=selected();if(!play){if(asset)game.bet=asset[1];else {state.selectedAsset=null;game.bet=Math.max(1,Math.min(lim||1,game.bet));}} $("bet").textContent="Stawka: "+fmt(game.bet)+(asset||state.escrow?" • rzecz":"");$("deal").hidden=play;$("hit").hidden=!play;$("deal").disabled=busy||play||(!asset&&lim<game.bet);$("minus").disabled=busy||play||(!asset&&game.bet<=1);$("plus").disabled=busy||play||(!asset&&game.bet>=lim);$("hit").disabled=busy||!play;$("stand").disabled=busy||!play;$("double").disabled=busy||!!state.escrow||!game.canDouble();$("split").disabled=busy||!!state.escrow||!game.canSplit();$("reset").disabled=busy||play;};
- function showRoom(){let i=room(),t=M.tiers[i];scene.dataset.room=String(i);scene.dataset.asset=String(state.escrow?.id??(selected()?state.selectedAsset:""));scene.style.setProperty("--tone",t.color);scene.classList.toggle("career-alt",i!==3);backdrop.hidden=i===3;backdrop.replaceChildren();if(i!==3){const a=document.createElement("strong"),b=document.createElement("p"),c=document.createElement("small");a.textContent=t.name.toUpperCase();b.textContent=t.desc;c.textContent="Oprawa tymczasowa • mechanika gry działa";backdrop.append(a,b,c);}badge.innerHTML="<b>"+t.name+"</b> · poziom "+(i+1)+" / 7<br>Majątek: "+fmt(wealth())+(state.practice?"<br>Podgląd Red Room":"");}
+ function showRoom(){let i=room(),t=M.tiers[i];scene.dataset.room=String(i);scene.dataset.asset=String(state.escrow?.id??(selected()?state.selectedAsset:""));scene.style.setProperty("--tone",t.color);scene.classList.toggle("career-alt",i!==4);backdrop.hidden=i===4;backdrop.replaceChildren();if(i!==4){const a=document.createElement("strong"),b=document.createElement("p"),c=document.createElement("small");a.textContent=t.name.toUpperCase();b.textContent=t.desc;c.textContent="Oprawa tymczasowa • mechanika gry działa";backdrop.append(a,b,c);}badge.innerHTML="<b>"+t.name+"</b> · poziom "+(i+1)+" / "+M.tiers.length+"<br>Majątek: "+fmt(wealth())+(state.practice?"<br>Podgląd Red Room":"");}
  render=function(animate=false){oldRender(animate);if(game.balance>=1||game.phase==="play"||selected()||M.value(state.owned)>0)$("status").textContent=game.message;else $("status").textContent="Brak środków. Sprzedaj przedmiot w lombardzie lub zacznij od nowa.";showRoom();groupPanel.hidden=!game.group;groupPanel.replaceChildren();if(game.group){for(const p of game.npcs){const item=document.createElement('div'),name=document.createElement('b'),cards=document.createElement('i'),result=document.createElement('small');name.textContent=p.name+' · '+RR.score(p.cards)+' pkt';for(const c of p.cards){const e=document.createElement('span');e.textContent=c.join('');if(['♥','♦'].includes(c[1]))e.className='red';cards.append(e)}result.textContent=p.result;item.append(name,cards,result);groupPanel.append(item)}if(!game.npcs.length)groupPanel.textContent='Tryb grupowy: Scarlett, Victoria, Ruby';}document.querySelector('.stats .stat:last-child b').textContent=game.group?'Grupowy':'1:1';stakeitems.replaceChildren();if(game.phase==="play"){for(const a of M.wallet(game.wagers.reduce((s,n)=>s+n,0),room()).slice(0,6)){let x=document.createElement("span");x.textContent=a.icon+" "+a.qty+" × "+a.name;if(animate)x.className="moving";stakeitems.append(x)}}};
  action=function(k){if(busy||$(k).disabled||!$("settings").hidden)return;const before=level(),r=game.rounds;
  if(k==="deal"){const asset=selected();roundStart=game.balance;if(asset){const x=C.reserve(state.selectedAsset,state.owned,game.balance,room());if(!x)return;state.owned=x.owned;state.escrow=x.escrow;game.balance=x.balance;game.bet=x.escrow.price;}if(!game.start()){if(state.escrow){const e=state.escrow;state.owned[e.id]=(state.owned[e.id]||0)+1;game.balance=e.cash;state.escrow=null;}return;}roundStart=game.roundStart;previousDealer=0;previousHands=[];}else game[k]();
@@ -111,27 +113,28 @@ function installCareer(){
  function head(a){body.append(node("h3",a))}
  function para(a){body.append(node("p",a))}
  function panel(title,subtitle){dialog(title,subtitle);body.replaceChildren();$("toggleLabel").hidden=title!=="USTAWIENIA";$("reset").hidden=title!=="USTAWIENIA";}
- function career(){panel("KARIERA","Poziom zależy od aktualnego majątku. Wszystko jest wirtualne.");for(let i=0;i<7;i++){const t=M.tiers[i],enabled=i<=level()&&!busy&&game.phase!=="play";const e=row((i+1)+". "+t.name,fmt(t.min),btn(i===room()?"Tutaj":i>level()?"Zablokowany":"Wejdź",()=>{state.practice=false;state.room=i;render();persist();$("settings").hidden=true},!enabled||i===room()));if(i>level())e.classList.add("locked");}body.append(btn("Automatyczny wybór lokalu",()=>{state.room=null;state.practice=false;render();persist();$("settings").hidden=true},busy||game.phase==="play"));para("Red Room: zatwierdzona grafika. Pozostałe lokale: indywidualne scenografie ilustracyjne, docelowe fotorealistyczne postacie niegotowe.");}
+ function career(){panel("KARIERA","Poziom zależy od aktualnego majątku. Wszystko jest wirtualne.");for(let i=0;i<M.tiers.length;i++){const t=M.tiers[i],enabled=i<=level()&&!busy&&game.phase!=="play";const e=row((i+1)+". "+t.name,fmt(t.min),btn(i===room()?"Tutaj":i>level()?"Zablokowany":"Wejdź",()=>{state.practice=false;state.room=i;render();persist();$("settings").hidden=true},!enabled||i===room()));if(i>level())e.classList.add("locked");}body.append(btn("Automatyczny wybór lokalu",()=>{state.room=null;state.practice=false;render();persist();$("settings").hidden=true},busy||game.phase==="play"));para("Red Room: zatwierdzona grafika. Pozostałe lokale: indywidualne scenografie ilustracyjne, docelowe fotorealistyczne postacie niegotowe.");}
  function inventory(){panel("EKWIPUNEK","Środki płynne są automatycznie wymieniane na nominały aktualnego lokalu. Majątek trwały przechowujesz osobno.");head("Portfel: "+fmt(game.balance));for(const a of M.wallet(game.balance,room()))row(a.icon+" "+a.name+" × "+a.qty,fmt(a.price*a.qty),btn("Postaw 1 szt.",()=>{clearSelection();game.bet=a.price;render();persist();$("settings").hidden=true},game.phase==="play"||busy||a.price>stakeLimit()));head("Ustaw własną stawkę");let input=document.createElement("input");input.type="number";input.min=".01";input.step=".01";input.max=String(stakeLimit()/100);input.value=String(Math.min(stakeLimit(),game.bet)/100);input.disabled=game.phase==="play"||busy;input.setAttribute("aria-label","Stawka w złotych");body.append(input,btn("Zatwierdź stawkę",()=>{let x=Math.round(Number(input.value)*100);if(!Number.isSafeInteger(x)||x<1||x>stakeLimit()){input.setCustomValidity("Stawka poza zakresem.");input.reportValidity();return}input.setCustomValidity("");clearSelection();game.bet=x;render();persist();$("settings").hidden=true},input.disabled));head("Posiadane rzeczy");let any=false;M.assets.forEach((a,i)=>{if(state.owned[i]){any=true;row(a[0]+" × "+state.owned[i],fmt(a[1]*state.owned[i]),btn(state.selectedAsset===i?"Wybrano":"Postaw rzecz",()=>{state.selectedAsset=i;game.bet=a[1];game.message="Stawka: "+a[0]+" • bez podwajania i splitu.";render();persist();$("settings").hidden=true},busy||game.phase==="play"||!C.eligible(i,state.owned,room())));}});if(!any)para("Jeszcze nic nie posiadasz.");if(selected())body.append(btn("Anuluj stawkę rzeczową",()=>{clearSelection();render();persist();inventory()},busy||game.phase==="play"));para("Przy stawce rzeczowej: wygrana zwraca rzecz i wypłaca zysk w PLN, remis zwraca rzecz, przegrana odbiera rzecz. Podwajanie i split niedostępne.");}
  function pawn(){panel("LOMBARD / MAJĄTEK","Kupuj i sprzedawaj fikcyjne przedmioty po stałej wartości. Nie mają wartości poza grą.");para("Dostępne środki: "+fmt(game.balance));M.assets.forEach((a,i)=>{let own=state.owned[i]||0;const controls=document.createElement("div");controls.className="actions";const transact=buy=>{const x=M.exchange(game.balance,state.owned,i,buy,level());if(!x)return;game.balance=x.balance;state.owned=x.owned;if(!selected())clearSelection();render();persist();pawn()};controls.append(btn("Kup",()=>transact(true),busy||game.phase==="play"||level()<a[2]||game.balance<a[1]),btn("Sprzedaj",()=>transact(false),busy||game.phase==="play"||!own));row(a[0]+(own?" × "+own:""),fmt(a[1]),controls)});}
  function stats(){panel("OSIĄGNIĘCIA","Statystyki aktualnej kariery.");row("Rozdania",String(game.rounds));row("Wygrane rozdania",String(game.wins));row("Rekord majątku",fmt(state.peak||wealth()));row("Aktualny majątek",fmt(wealth()));head("Osiągnięcia");for(const [n,ok] of [["Pierwsza wygrana",game.wins>0],["Dziesięć rozdań",game.rounds>=10],["Pierwszy tysiąc",state.peak>=100000],["Milioner",state.peak>=100000000]])row(n,ok?"Zdobyte":"Zablokowane");head("Historia ostatnich rozdań");for(const h of state.history)row("#"+h.round+" "+h.result,fmt(h.wealth));}
  $("navRooms").onclick=career;$("navPlayers").onclick=inventory;$("navGallery").onclick=pawn;$("navStats").onclick=stats;
  $("navSettings").onclick=()=>{panel("USTAWIENIA","Wirtualne PLN. Krupierka stoi na 17, blackjack 3:2.");para("Zapis następuje po każdej akcji.");body.append(btn(game.group?'Przełącz na 1:1':'Włącz tryb grupowy (AI)',()=>{game.group=!game.group;game.npcs=[];render();persist();$("settings").hidden=true},busy||game.phase==='play'));para('W trybie grupowym trzy uczestniczki grają przeciw krupierce na wspólnej talii. Obecnie widoczne są ich karty i wyniki, bez portretów.');body.append(btn("Podgląd zatwierdzonego Red Room",()=>{state.practice=true;render();persist();$("settings").hidden=true},busy||game.phase==="play"),btn("Powrót do kariery",()=>{state.practice=false;state.room=null;render();persist();$("settings").hidden=true},busy||game.phase==="play"));};
  $("navExit").onclick=()=>panel("PAUZA","Postęp został zapisany. Wróć do gry przyciskiem poniżej.");
- $("reset").onclick=()=>{if(busy||game.phase==="play"||!confirm("Wyzerować karierę i zacząć z 10 kapslami?"))return;state={owned:[],peak:500,room:null,practice:false,history:[],settings:true};game=new RR.Blackjack({balance:500,bet:50});previousDealer=0;previousHands=[];clearTimeout(idleTimer);showCue(null);render();persist();$("settings").hidden=true;};
+ $("reset").onclick=()=>{if(busy||game.phase==="play"||!confirm("Wyzerować karierę i zacząć z 10 kapslami?"))return;state={schema:5,owned:[],peak:500,room:null,practice:false,history:[],settings:true};game=new RR.Blackjack({balance:500,bet:50});previousDealer=0;previousHands=[];clearTimeout(idleTimer);showCue(null);render();persist();$("settings").hidden=true;};
  const prevToggle=$("reactionsToggle").onchange;reactions.enabled=state.settings!==false;$("reactionsToggle").checked=reactions.enabled;$("reactionsToggle").onchange=()=>{prevToggle();state.settings=reactions.enabled;persist()};
  previousDealer=0;previousHands=[];roundStart=game.roundStart??game.balance;document.querySelector(".version").textContent="v0.4.1 • Career • PLN • offline";render();persist();scheduleIdle();
 }
 installCareer();
 function roomArt(){
   const cfg=[
-    {name:"Melina",wall:"#51483b",shadow:"#191713",floor:"#27241b",table:"#433124",edge:"#8c6743",light:"#ffce77",accent:"#a97a40",pattern:"plaster",dealer:"",label:"PIWNICA • 01"},
-    {name:"Zaplecze",wall:"#36293c",shadow:"#160e20",floor:"#211726",table:"#32233a",edge:"#7d537d",light:"#d58bff",accent:"#b85deb",pattern:"brick",dealer:"",label:"BACKSTAGE • 02"},
-    {name:"Nocny klub",wall:"#14233d",shadow:"#090e22",floor:"#141b34",table:"#19374b",edge:"#487f99",light:"#65dcff",accent:"#e95ea7",pattern:"panels",dealer:"",label:"NIGHT SHIFT • 03"},
+    {name:"Melina I – Piwnica",wall:"#51483b",shadow:"#191713",floor:"#27241b",table:"#433124",edge:"#8c6743",light:"#ffce77",accent:"#a97a40",pattern:"plaster",dealer:"",label:"PIWNICA • 01"},
+    {name:"Zaplecze",wall:"#36293c",shadow:"#160e20",floor:"#211726",table:"#32233a",edge:"#7d537d",light:"#d58bff",accent:"#b85deb",pattern:"brick",dealer:"",label:"BACKSTAGE • 03"},
+    {name:"Nocny klub",wall:"#14233d",shadow:"#090e22",floor:"#141b34",table:"#19374b",edge:"#487f99",light:"#65dcff",accent:"#e95ea7",pattern:"panels",dealer:"",label:"NIGHT SHIFT • 04"},
     null,
-    {name:"VIP",wall:"#33271b",shadow:"#100e0b",floor:"#251d18",table:"#26332b",edge:"#b89757",light:"#f5d992",accent:"#cfaa63",pattern:"marble",dealer:"",label:"PRIVATE SALON • 05"},
-    {name:"Penthouse",wall:"#303238",shadow:"#101822",floor:"#262b33",table:"#253742",edge:"#bac1cb",light:"#f1ceab",accent:"#90b7d1",pattern:"windows",dealer:"",label:"SKY LOUNGE • 06"},
-    {name:"Elita",wall:"#aea08a",shadow:"#2a302c",floor:"#645e50",table:"#224c3d",edge:"#d5b66d",light:"#fff0c5",accent:"#cbaa58",pattern:"villa",dealer:"",label:"ESTATE • 07"}
+    {name:"VIP",wall:"#33271b",shadow:"#100e0b",floor:"#251d18",table:"#26332b",edge:"#b89757",light:"#f5d992",accent:"#cfaa63",pattern:"marble",dealer:"",label:"PRIVATE SALON • 06"},
+    {name:"Penthouse",wall:"#303238",shadow:"#101822",floor:"#262b33",table:"#253742",edge:"#bac1cb",light:"#f1ceab",accent:"#90b7d1",pattern:"windows",dealer:"",label:"SKY LOUNGE • 07"},
+    {name:"Elita",wall:"#aea08a",shadow:"#2a302c",floor:"#645e50",table:"#224c3d",edge:"#d5b66d",light:"#fff0c5",accent:"#cbaa58",pattern:"villa",dealer:"",label:"ESTATE • 08"},
+    {name:"Melina II – Rudera",wall:"#6c4b38",shadow:"#211615",floor:"#39251b",table:"#49201b",edge:"#79503a",light:"#e5b16b",accent:"#a97a40",pattern:"plaster",dealer:"",label:"RUDERA • 02"}
   ];
   const rect=(x,y,w,h,fill,extra="")=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" ${extra}/>`;
   const path=(d,fill,extra="")=>`<path d="${d}" fill="${fill}" ${extra}/>`;
@@ -158,6 +161,17 @@ function roomArt(){
       z+=rect(180,365,300,13,"#755943")+rect(205,378,16,76,"#3d3024")+rect(433,378,16,76,"#3d3024");
       z+=rect(231,319,85,42,"#514c3c",'rx="4" stroke="#89816d"')+ellipse(252,340,15,15,"#181917")+ellipse(287,340,12,12,"#21211d");
       z+=txt(478,305,"21",c.accent,62,'opacity=".23" transform="rotate(-8 478 305)"');
+    }else if(i===7){
+      for(let j=0;j<90;j++){const x=noise(j*43+3)*1648,y=noise(j*67+11)*432;z+=ellipse(x,y,12+noise(j+18)*47,4+noise(j+28)*14,j%2?"#140e0b":"#c5a17e",`opacity="${.04+noise(j+30)*.14}"`);}
+      z+=rect(265,45,330,300,"#33261d",'stroke="#8b6a51" stroke-width="9"')+rect(286,65,288,260,"#202a2d");
+      z+=line(430,66,430,325,"#77634f",9)+line(286,196,574,196,"#77634f",9);
+      z+=rect(1110,92,190,295,"#4d493d",'rx="5" stroke="#76674e" stroke-width="5"')+line(1114,211,1296,211,"#211a14",5)+rect(1130,145,9,38,"#b09a77");
+      z+=sofa(955,301,410,132,"#60402c","#33231c");
+      for(let j=0;j<7;j++)z+=path(`M${970+j*54} 325l15 13-7 12 23 8`,"none",'stroke="#b29374" stroke-width="2" opacity=".65"');
+      z+=rect(335,368,208,14,"#7b573a")+rect(350,382,12,65,"#3a281c")+rect(518,382,12,65,"#3a281c")+rect(380,281,108,83,"#40382b",'rx="8" stroke="#9e8d70" stroke-width="3"')+rect(390,291,88,60,"#40545b",'rx="12"');
+      for(let j=0;j<12;j++)z+=line(394,295+j*4,474,295+j*4,"#9caaa8",1);
+      z+=line(900,0,900,104,"#15100e",5)+ellipse(900,126,17,27,"#ffe09e")+ellipse(900,126,150,155,"url(#glow)",'opacity=".5"');
+      z+=path("M1390 0l-20 70 28 45-18 83 21 55m-21-83l-48 18M615 0l-22 86 31 51-18 76","none",'stroke="#241913" stroke-width="4"');
     }else if(i===1){
       for(let y=0;y<440;y+=34)for(let x=-90;x<1648;x+=112){let X=x+((y/34)%2)*56;z+=rect(X+2,y+2,108,30,"#3a273b",`rx="2" opacity="${.28+noise(x+y+1000)*.35}"`);}
       z+=rect(260,90,150,350,"#242b32",'stroke="#615565" stroke-width="5"');for(let j=0;j<3;j++){z+=rect(273,109+j*103,124,94,"#343c43",'rx="2" stroke="#171820"')+line(285,123+j*103,385,123+j*103,"#89919b",2);}
@@ -191,7 +205,7 @@ function roomArt(){
     }
     // Shared fixed camera, distinct surfaces, open space for real cards.
     z+=path("M0 654Q38 495 824 475Q1610 495 1648 654V928H0Z","url(#wood)",`stroke="${c.edge}" stroke-width="5"`)+path("M0 686Q55 523 824 505Q1593 523 1648 686V928H0Z","url(#felt)")+path("M0 686Q55 523 824 505Q1593 523 1648 686V928H0Z","url(#feltgrain)");
-    if(i<2){for(let j=0;j<15;j++)z+=path(`M${80+j*100} 780q45 -${12+noise(j)*10} 95 3`,"none",'stroke="#b18c65" stroke-width="1" opacity=".18"');}
+    if(i<2||i===7){for(let j=0;j<15;j++)z+=path(`M${80+j*100} 780q45 -${12+noise(j)*10} 95 3`,"none",'stroke="#b18c65" stroke-width="1" opacity=".18"');}
     else z+=path("M75 686Q150 560 824 546Q1498 560 1573 686","none",`stroke="${c.edge}" stroke-width="2" opacity=".42" stroke-dasharray="${i===2?"9 10":"1 0"}"`);
     z+=ellipse(824,464,124,21,"#000",'opacity=".35"');
     z+=rect(718,351,212,105,c.shadow,'rx="22" stroke="'+c.edge+'" stroke-width="2"')+rect(746,367,156,79,c.wall,'rx="18" opacity=".75"');
@@ -201,11 +215,12 @@ function roomArt(){
   }
   function token(name,idx=0){
     const s=name.toLowerCase();let type="coin";
-    if(s.includes("kapsel"))type="cap";else if(s.includes("zapalnicz"))type="lighter";else if(s.includes("telefon")||s.includes("smartfon"))type="phone";else if(s.includes("zegarek"))type="watch";else if(s.includes("banknot"))type="bill";else if(s.includes("żeton"))type="chip";else if(s.includes("plakiet"))type="plaque";else if(s.includes("sztab"))type="bar";else if(s.includes("pierścion"))type="ring";else if(s.includes("dokument")||s.includes("akt")||s.includes("udział"))type="paper";
+    if(s.includes("kapsel"))type="cap";else if(s.includes("condoms"))type="packet";else if(s.includes("zapalnicz"))type="lighter";else if(s.includes("telefon")||s.includes("smartfon"))type="phone";else if(s.includes("zegarek"))type="watch";else if(s.includes("banknot"))type="bill";else if(s.includes("żeton"))type="chip";else if(s.includes("plakiet"))type="plaque";else if(s.includes("sztab"))type="bar";else if(s.includes("pierścion"))type="ring";else if(s.includes("dokument")||s.includes("akt")||s.includes("udział"))type="paper";
     const textValue=(name.match(/[\d ]+ zł/)||[])[0]?.trim().replace(" zł","")||"";
     let p="";
     if(type==="cap"){const points=Array.from({length:48},(_,j)=>{let r=j%2?25:29,a=j*Math.PI/24;return `${44+Math.cos(a)*r},${35+Math.sin(a)*r*.77}`}).join(" ");p=`<polygon points="${points}" fill="#9b7c4c" stroke="#4f3927" stroke-width="2"/><ellipse cx="44" cy="33" rx="23" ry="17" fill="#bf9d65" stroke="#e0b879" stroke-width="2"/><path d="M28 34q12-13 31 0q-10 10-31 0" fill="#825d3b" opacity=".7"/>`;}
     else if(type==="coin")p=`<ellipse cx="44" cy="39" rx="25" ry="19" fill="#6a4b2d"/><ellipse cx="44" cy="34" rx="25" ry="19" fill="#b68e4c" stroke="#e6c782" stroke-width="2"/><ellipse cx="44" cy="34" rx="20" ry="14" fill="none" stroke="#7b5d32"/><text x="44" y="39" text-anchor="middle" fill="#533b21" font-size="12" font-weight="bold">${s.includes("grosz")?"1 gr":textValue||"1"}</text>`;
+    else if(type==="packet")p='<rect x="17" y="12" width="54" height="48" rx="3" fill="#6a647e" stroke="#c3b9cf" stroke-width="2"/><circle cx="44" cy="36" r="16" fill="none" stroke="#a9a2b9"/><text x="44" y="39" text-anchor="middle" fill="#fff" font-size="8" font-weight="bold">CONDOMS</text>';
     else if(type==="lighter")p='<rect x="28" y="20" width="32" height="45" rx="4" fill="#a44330" stroke="#e58a6a"/><rect x="29" y="9" width="30" height="15" rx="3" fill="#b5ac99" stroke="#56524a"/><path d="M35 10v12m7-12v12m7-12v12" stroke="#625c54"/>';
     else if(type==="phone")p='<rect x="24" y="4" width="40" height="65" rx="7" fill="#242a30" stroke="#a9abb0" stroke-width="2"/><rect x="29" y="11" width="30" height="39" rx="2" fill="#47758b"/><path d="M30 46l28-28" stroke="#92b6bc" opacity=".45"/><circle cx="44" cy="59" r="4" fill="#777c82"/>';
     else if(type==="watch")p='<rect x="31" y="1" width="26" height="70" rx="6" fill="#614b38" stroke="#b09067"/><circle cx="44" cy="35" r="24" fill="#b79a5e" stroke="#dfc78d" stroke-width="2"/><circle cx="44" cy="35" r="18" fill="#222e32"/><path d="M44 21v14l11 6" fill="none" stroke="#fff0ca" stroke-width="2"/>';
@@ -220,8 +235,9 @@ function roomArt(){
 }
 function installRoomArt(){
  const A=roomArt();
- const cache=A.cfg.map((x,i)=>x?A.scene(i):null);
- const previews=cache.map((x,i)=>x?x.replaceAll("rr"+i+"-","preview"+i+"-"):null);
+ const artOrder=[0,7,1,2,3,4,5,6];
+ const cache=artOrder.map(i=>A.cfg[i]?A.scene(i):null);
+ const previews=cache.map((x,i)=>x?x.replaceAll("rr"+artOrder[i]+"-","preview"+i+"-"):null);
  const style=document.createElement("style");
  style.textContent=`
  .stage.career-alt{background:#12100e!important}
@@ -237,10 +253,10 @@ function installRoomArt(){
  .stage.career-alt .nav button.selected{border-color:var(--tone);box-shadow:inset 0 0 8px var(--tone);background:#201919}
  .stage.career-alt .card{background:linear-gradient(145deg,#fff7e2,#e3cfaa)}
  .stage[data-room="0"] .card:not(.back){border-color:#b29c71;background:linear-gradient(125deg,#d9c4a0,#f4e3bf 50%,#c9b18a)}
- .stage[data-room="1"] .card:not(.back){border-color:#b9a2c2}
- .stage[data-room="2"] .card.back{background:repeating-linear-gradient(45deg,#263d61,#263d61 3px,#88c4db 4px,#263d61 7px)}
- .stage[data-room="4"] .card.back,.stage[data-room="6"] .card.back{background:repeating-linear-gradient(45deg,#473920,#473920 3px,#e6c47b 4px,#473920 7px)}
- .stage[data-room="5"] .card.back{background:repeating-linear-gradient(45deg,#283844,#283844 3px,#c3d5df 4px,#283844 7px)}
+ .stage[data-room="2"] .card:not(.back){border-color:#b9a2c2}.stage[data-room="1"] .card:not(.back){border-color:#b28d78;background:linear-gradient(125deg,#dfc4ad,#f0e2cd 50%,#c9b0a1)}
+ .stage[data-room="3"] .card.back{background:repeating-linear-gradient(45deg,#263d61,#263d61 3px,#88c4db 4px,#263d61 7px)}
+ .stage[data-room="5"] .card.back,.stage[data-room="7"] .card.back{background:repeating-linear-gradient(45deg,#473920,#473920 3px,#e6c47b 4px,#473920 7px)}
+ .stage[data-room="6"] .card.back{background:repeating-linear-gradient(45deg,#283844,#283844 3px,#c3d5df 4px,#283844 7px)}
  .stage .stakeitems{bottom:15%;left:1.6%;width:26%;display:flex;align-items:flex-end;gap:.45cqw;pointer-events:none;z-index:4}
  .stage .stakeitems .physical{position:relative;display:grid;justify-items:center;align-content:end;width:5.7cqw;min-height:4.7cqw;padding:0;background:none;border:0;text-align:center;filter:drop-shadow(0 .3cqw .25cqw #0009)}
  .physical svg{width:4.7cqw;height:3.85cqw;overflow:visible}
@@ -263,10 +279,10 @@ function installRoomArt(){
  render=function(animate=false){
    baseRender(animate);
    const i=Number(stage.dataset.room);
-   if(!Number.isInteger(i)||i<0||i>6)return;
+   if(!Number.isInteger(i)||i<0||i>=cache.length)return;
    const backdrop=stage.querySelector(".careerroom");
    backdrop.classList.add("roomart");
-   if(i!==3){if(backdrop.innerHTML!==cache[i])backdrop.innerHTML=cache[i];backdrop.hidden=false;}else backdrop.hidden=true;
+   if(i!==4){if(backdrop.innerHTML!==cache[i])backdrop.innerHTML=cache[i];backdrop.hidden=false;}else backdrop.hidden=true;
    const items=stage.querySelector(".stakeitems");const M=careerModel();
    items.replaceChildren();
    const active=game.phase==="play";
@@ -279,10 +295,10 @@ function installRoomArt(){
    if(lastRoom!==i){lastRoom=i;stage.dataset.room=String(i)}
  };
  // Add visual inventory assets without changing the existing handlers or transactions.
- const decorate=()=>{const panel=document.getElementById("careerBody");if(!panel)return;for(const e of panel.querySelectorAll(".careerline strong")){if(e.querySelector(".asseticon"))continue;const name=e.textContent.replace(/^[^\p{L}\d]+/u,"").split(" × ")[0];if(!/kapsel|kapsl|monet|grosz|zapalnicz|banknot|żeton|plakiet|telefon|smartfon|zegarek|pierścion|sztab|dokument|akt własności|udział/i.test(name))continue;const icon=document.createElement("span");icon.className="asseticon";icon.innerHTML=A.token(name,Number(stage.dataset.room)||0);e.prepend(icon);}};
+ const decorate=()=>{const panel=document.getElementById("careerBody");if(!panel)return;for(const e of panel.querySelectorAll(".careerline strong")){if(e.querySelector(".asseticon"))continue;const name=e.textContent.replace(/^[^\p{L}\d]+/u,"").split(" × ")[0];if(!/kapsel|kapsl|monet|grosz|zapalnicz|condoms|banknot|żeton|plakiet|telefon|smartfon|zegarek|pierścion|sztab|dokument|akt własności|udział/i.test(name))continue;const icon=document.createElement("span");icon.className="asseticon";icon.innerHTML=A.token(name,Number(stage.dataset.room)||0);e.prepend(icon);}};
  for(const id of ["navPlayers","navGallery"]){const button=document.getElementById(id),old=button.onclick;button.onclick=function(){old();decorate()}}
- const rooms=document.getElementById("navRooms"),open=rooms.onclick;rooms.onclick=function(){open();const panel=document.getElementById("careerBody");if(!panel)return;const labels=Array.from(panel.querySelectorAll(".careerline"));const p=document.createElement("div");p.className="roompreview";p.hidden=true;const label=document.createElement("div");label.className="roompreviewlabel";label.textContent="Podgląd scenerii (nie zmienia kariery).";panel.prepend(p);panel.prepend(label);labels.forEach((e,i)=>{if(i===3)return;const b=document.createElement("button");b.type="button";b.textContent="Podgląd";b.onclick=()=>{p.innerHTML=previews[i];p.hidden=false;label.textContent="Podgląd: "+A.cfg[i].name+" • scenografia ilustracyjna";};e.append(b);});};
- document.querySelector(".version").textContent="v0.4.3 • EK-04 • PLN • offline";
+ const rooms=document.getElementById("navRooms"),open=rooms.onclick;rooms.onclick=function(){open();const panel=document.getElementById("careerBody");if(!panel)return;const labels=Array.from(panel.querySelectorAll(".careerline"));const p=document.createElement("div");p.className="roompreview";p.hidden=true;const label=document.createElement("div");label.className="roompreviewlabel";label.textContent="Podgląd scenerii (nie zmienia kariery).";panel.prepend(p);panel.prepend(label);labels.forEach((e,i)=>{if(i===4)return;const b=document.createElement("button");b.type="button";b.textContent="Podgląd";b.onclick=()=>{p.innerHTML=previews[i];p.hidden=false;label.textContent="Podgląd: "+A.cfg[artOrder[i]].name+" • scenografia ilustracyjna";};e.append(b);});};
+ document.querySelector(".version").textContent="v0.4.4 • GR-04 • PLN • offline";
  render();
 }
 installRoomArt();
