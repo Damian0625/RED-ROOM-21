@@ -86,7 +86,7 @@ function installCareer(){
  const oldRender=render; const oldAction=action;
  save=persist;
  buttons=function(){const play=game.phase==="play",lim=stakeLimit();if(!play){game.bet=Math.max(1,Math.min(lim||1,game.bet));} $("bet").textContent="Stawka: "+fmt(game.bet);$("deal").hidden=play;$("hit").hidden=!play;$("deal").disabled=busy||play||lim<game.bet;$("minus").disabled=busy||play||game.bet<=1;$("plus").disabled=busy||play||game.bet>=lim;$("hit").disabled=busy||!play;$("stand").disabled=busy||!play;$("double").disabled=busy||!game.canDouble();$("split").disabled=busy||!game.canSplit();$("reset").disabled=busy||play;};
- function showRoom(){let i=room(),t=M.tiers[i];scene.style.setProperty("--tone",t.color);scene.classList.toggle("career-alt",i!==3);backdrop.hidden=i===3;backdrop.replaceChildren();if(i!==3){const a=document.createElement("strong"),b=document.createElement("p"),c=document.createElement("small");a.textContent=t.name.toUpperCase();b.textContent=t.desc;c.textContent="Oprawa tymczasowa • mechanika gry działa";backdrop.append(a,b,c);}badge.innerHTML="<b>"+t.name+"</b> · poziom "+(i+1)+" / 7<br>Majątek: "+fmt(wealth())+(state.practice?"<br>Podgląd Red Room":"");}
+ function showRoom(){let i=room(),t=M.tiers[i];scene.dataset.room=String(i);scene.style.setProperty("--tone",t.color);scene.classList.toggle("career-alt",i!==3);backdrop.hidden=i===3;backdrop.replaceChildren();if(i!==3){const a=document.createElement("strong"),b=document.createElement("p"),c=document.createElement("small");a.textContent=t.name.toUpperCase();b.textContent=t.desc;c.textContent="Oprawa tymczasowa • mechanika gry działa";backdrop.append(a,b,c);}badge.innerHTML="<b>"+t.name+"</b> · poziom "+(i+1)+" / 7<br>Majątek: "+fmt(wealth())+(state.practice?"<br>Podgląd Red Room":"");}
  render=function(animate=false){oldRender(animate);if(game.balance>=1||game.phase==="play")$("status").textContent=game.message;else $("status").textContent="Brak środków. Sprzedaj przedmiot w lombardzie lub zacznij od nowa.";showRoom();groupPanel.hidden=!game.group;groupPanel.replaceChildren();if(game.group){for(const p of game.npcs){const item=document.createElement('div'),name=document.createElement('b'),cards=document.createElement('i'),result=document.createElement('small');name.textContent=p.name+' · '+RR.score(p.cards)+' pkt';for(const c of p.cards){const e=document.createElement('span');e.textContent=c.join('');if(['♥','♦'].includes(c[1]))e.className='red';cards.append(e)}result.textContent=p.result;item.append(name,cards,result);groupPanel.append(item)}if(!game.npcs.length)groupPanel.textContent='Tryb grupowy: Scarlett, Victoria, Ruby';}document.querySelector('.stats .stat:last-child b').textContent=game.group?'Grupowy':'1:1';stakeitems.replaceChildren();if(game.phase==="play"){for(const a of M.wallet(game.wagers.reduce((s,n)=>s+n,0),room()).slice(0,6)){let x=document.createElement("span");x.textContent=a.icon+" "+a.qty+" × "+a.name;if(animate)x.className="moving";stakeitems.append(x)}}};
  action=function(k){if(busy||$(k).disabled||!$("settings").hidden)return;const before=level(),r=game.rounds;oldAction(k);if(game.rounds!==r){state.peak=Math.max(state.peak||0,wealth());state.history.unshift({round:game.rounds,result:game.message,wealth:wealth()});state.history=state.history.slice(0,30);if(level()>before){game.message+=" • Awans: "+M.tiers[level()].name;render();}}persist();};
  for(const k of ["deal","hit","stand","double","split"])$(k).onclick=()=>action(k);
@@ -183,7 +183,7 @@ function roomArt(){
     z+=rect(718,351,212,105,c.shadow,'rx="22" stroke="'+c.edge+'" stroke-width="2"')+rect(746,367,156,79,c.wall,'rx="18" opacity=".75"');
     z+=rect(0,0,1648,928,"url(#vignette)");
     z+=txt(30,39,"RED ROOM 21","#ead0a1",29,'font-weight="bold" letter-spacing="2"')+txt(31,67,c.label,c.light,15,'letter-spacing="3"');
-    return z+"</svg>";
+    return (z+"</svg>").replace(/id="([a-z]+)"/g,(_,id)=>`id="rr${i}-${id}"`).replace(/url\(#([a-z]+)\)/g,(_,id)=>`url(#rr${i}-${id})`);
   }
   function token(name,idx=0){
     const s=name.toLowerCase();let type="coin";
@@ -207,6 +207,7 @@ function roomArt(){
 function installRoomArt(){
  const A=roomArt();
  const cache=A.cfg.map((x,i)=>x?A.scene(i):null);
+ const previews=cache.map((x,i)=>x?x.replaceAll("rr"+i+"-","preview"+i+"-"):null);
  const style=document.createElement("style");
  style.textContent=`
  .stage.career-alt{background:#12100e!important}
@@ -238,7 +239,7 @@ function installRoomArt(){
  .careerline .asseticon svg{width:100%;height:100%}
  .careerbody .roompreview{border:1px solid #8a6743;border-radius:.5cqw;overflow:hidden;aspect-ratio:16/9;width:100%;background:#130d0b}
  .roompreview svg{width:100%;height:100%;display:block}
- .careerbody .roompreviewlabel{color:#e6c49c;font-size:1cqw}
+ .careerbody .roompreviewlabel{color:#e6c49c;font-size:1cqw}.careerbody .careerline:has(button:nth-of-type(2)){grid-template-columns:1fr auto auto auto}.careerbody .roompreview[hidden]{display:none}
  @media(orientation:portrait){.careerline .asseticon{width:34px;height:28px}.careerbody .roompreviewlabel{font-size:13px}}
  @media(prefers-reduced-motion:reduce){.stakeitems .physical.moving{animation:none}}`;
  document.head.append(style);
@@ -247,10 +248,8 @@ function installRoomArt(){
  // An adapter reads only the displayed room/stakes, never modifies the game balance.
  render=function(animate=false){
    baseRender(animate);
-   const b=stage.querySelector(".careerbadge");
-   const match=b?.textContent.match(/poziom\s+([1-7])\s*\/\s*7/);
-   if(!match)return;
-   const i=Number(match[1])-1;stage.dataset.room=String(i);
+   const i=Number(stage.dataset.room);
+   if(!Number.isInteger(i)||i<0||i>6)return;
    const backdrop=stage.querySelector(".careerroom");
    backdrop.classList.add("roomart");
    if(i!==3){if(backdrop.innerHTML!==cache[i])backdrop.innerHTML=cache[i];backdrop.hidden=false;}else backdrop.hidden=true;
@@ -265,9 +264,9 @@ function installRoomArt(){
    if(lastRoom!==i){lastRoom=i;stage.dataset.room=String(i)}
  };
  // Add visual inventory assets without changing the existing handlers or transactions.
- const decorate=()=>{const panel=document.getElementById("careerBody");if(!panel)return;for(const e of panel.querySelectorAll(".careerline strong")){const name=e.textContent.replace(/^[^\p{L}\d]+/u,"").split(" × ")[0];if(!/kapsel|kapsl|monet|grosz|zapalnicz|banknot|żeton|plakiet|telefon|smartfon|zegarek|pierścion|sztab|dokument|akt własności|udział/i.test(name))continue;const icon=document.createElement("span");icon.className="asseticon";icon.innerHTML=A.token(name,Number(stage.dataset.room)||0);e.prepend(icon);}};
+ const decorate=()=>{const panel=document.getElementById("careerBody");if(!panel)return;for(const e of panel.querySelectorAll(".careerline strong")){if(e.querySelector(".asseticon"))continue;const name=e.textContent.replace(/^[^\p{L}\d]+/u,"").split(" × ")[0];if(!/kapsel|kapsl|monet|grosz|zapalnicz|banknot|żeton|plakiet|telefon|smartfon|zegarek|pierścion|sztab|dokument|akt własności|udział/i.test(name))continue;const icon=document.createElement("span");icon.className="asseticon";icon.innerHTML=A.token(name,Number(stage.dataset.room)||0);e.prepend(icon);}};
  for(const id of ["navPlayers","navGallery"]){const button=document.getElementById(id),old=button.onclick;button.onclick=function(){old();decorate()}}
- const rooms=document.getElementById("navRooms"),open=rooms.onclick;rooms.onclick=function(){open();const panel=document.getElementById("careerBody");if(!panel)return;const labels=Array.from(panel.querySelectorAll(".careerline"));const p=document.createElement("div");p.className="roompreview";p.hidden=true;const label=document.createElement("div");label.className="roompreviewlabel";label.textContent="Podgląd scenerii (nie zmienia kariery).";panel.prepend(p);panel.prepend(label);labels.forEach((e,i)=>{if(i===3)return;const b=document.createElement("button");b.type="button";b.textContent="Podgląd";b.onclick=()=>{p.innerHTML=cache[i];p.hidden=false;label.textContent="Podgląd: "+A.cfg[i].name+" • scenografia ilustracyjna";};e.append(b);});};
+ const rooms=document.getElementById("navRooms"),open=rooms.onclick;rooms.onclick=function(){open();const panel=document.getElementById("careerBody");if(!panel)return;const labels=Array.from(panel.querySelectorAll(".careerline"));const p=document.createElement("div");p.className="roompreview";p.hidden=true;const label=document.createElement("div");label.className="roompreviewlabel";label.textContent="Podgląd scenerii (nie zmienia kariery).";panel.prepend(p);panel.prepend(label);labels.forEach((e,i)=>{if(i===3)return;const b=document.createElement("button");b.type="button";b.textContent="Podgląd";b.onclick=()=>{p.innerHTML=previews[i];p.hidden=false;label.textContent="Podgląd: "+A.cfg[i].name+" • scenografia ilustracyjna";};e.append(b);});};
  document.querySelector(".version").textContent="v0.4.2 • GR-03 • PLN • offline";
  render();
 }
