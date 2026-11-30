@@ -30,7 +30,7 @@ for(const [i,balance] of [500,30000,100000,500000,2500000,10000000,50000000,1000
  test('room '+i,async({page})=>{
  await seed(page,{owned:[],peak:balance,game:{balance,bet:50}});
  await expect(page.locator('#scene')).toHaveAttribute('data-room',String(i));
- if(i!==4)await expect(page.locator('.careerroom svg')).toBeVisible();
+ if(i<2){await expect(page.locator('.careerroom img')).toBeVisible();expect(await page.locator('.careerroom img').evaluate(img=>img.complete&&img.naturalWidth===1648)).toBe(true);}else if(i!==4)await expect(page.locator('.careerroom svg')).toBeVisible();
  else await expect(page.locator('.careerroom')).toBeHidden();
  await page.locator('#deal').click();await expect(page.locator('#dealer .card').first()).toBeVisible();
  });
