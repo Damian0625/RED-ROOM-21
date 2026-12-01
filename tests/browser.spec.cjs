@@ -140,7 +140,7 @@ test('inventory categories and owned asset cards preserve wealth',async({page})=
  await expect(page.locator('.inv-item')).toHaveCount(1);
  await expect(page.locator('.inv-item')).toContainText('Stary telefon');
  await page.getByRole('button',{name:'Wszystko',exact:true}).click();
- await expect(page.locator('.inv-item[data-category="vehicles"] svg')).toBeVisible();
+ const carImage=page.locator('.inv-item[data-category="vehicles"] img.item-photo');await expect(carImage).toBeVisible();await expect.poll(()=>carImage.evaluate(e=>e.complete&&e.naturalWidth===160)).toBe(true);
  expect((await state(page)).game.balance).toBe(before.game.balance);
  expect((await state(page)).owned).toEqual(before.owned);
  await page.locator('#closeSettings').click();
@@ -162,4 +162,17 @@ test('inventory supports a narrow phone viewport',async({page})=>{
  const panel=page.locator('#settings');expect(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+2)).toBe(true);
  await page.getByRole('button',{name:'Postaw 1 szt.',exact:true}).click();
  expect((await state(page)).game.bet).toBe(50);
+});
+
+test('photographic inventory stake loads and keeps its value',async({page})=>{
+ await seed(page,{schema:7,owned:[],peak:500,game:{balance:500,bet:50}});
+ const stake=page.locator('.stakeitems .item-photo').first();
+ await expect(stake).toBeVisible();await expect.poll(()=>stake.evaluate(e=>e.complete&&e.naturalWidth===160)).toBe(true);
+ await page.locator('#navPlayers').click();
+ const cap=page.locator('.inv-item[data-item="Kapsel"]');
+ await expect(cap.locator('img')).toBeVisible();
+ await expect(cap).toContainText('0,50');
+ await cap.getByRole('button',{name:'Postaw 1 szt.',exact:true}).click();
+ expect((await state(page)).game.bet).toBe(50);
+ expect((await state(page)).game.balance).toBe(500);
 });
