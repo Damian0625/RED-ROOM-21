@@ -125,3 +125,41 @@ for(const size of [{width:1280,height:720},{width:844,height:390},{width:390,hei
    expect(errors).toEqual([]);
  });
 }
+
+test('inventory categories and owned asset cards preserve wealth',async({page})=>{
+ const owned=Array(12).fill(0);owned[0]=2;owned[4]=1;owned[6]=1;
+ const balance=15000000;
+ await seed(page,{schema:7,owned,peak:balance,game:{balance,bet:50}});
+ const before=await state(page);
+ await page.locator('#navPlayers').click();
+ await expect(page.locator('.inv-summary .inv-total')).toHaveCount(4);
+ await page.getByRole('button',{name:'Pojazdy',exact:true}).click();
+ await expect(page.locator('.inv-item')).toHaveCount(1);
+ await expect(page.locator('.inv-item')).toContainText('Samochód');
+ await page.getByRole('button',{name:'Elektronika',exact:true}).click();
+ await expect(page.locator('.inv-item')).toHaveCount(1);
+ await expect(page.locator('.inv-item')).toContainText('Stary telefon');
+ await page.getByRole('button',{name:'Wszystko',exact:true}).click();
+ await expect(page.locator('.inv-item[data-category="vehicles"] svg')).toBeVisible();
+ expect((await state(page)).game.balance).toBe(before.game.balance);
+ expect((await state(page)).owned).toEqual(before.owned);
+ await page.locator('#closeSettings').click();
+ await page.locator('#navGallery').click();
+ await page.getByRole('button',{name:'Elektronika',exact:true}).click();
+ const card=page.locator('.inv-item[data-item="Stary telefon"]');
+ await card.getByRole('button',{name:'Kup',exact:true}).click();
+ let after=await state(page);expect(after.owned[0]).toBe(3);expect(after.game.balance).toBe(balance-15000);
+ await card.getByRole('button',{name:'Sprzedaj',exact:true}).click();
+ after=await state(page);expect(after.owned[0]).toBe(2);expect(after.game.balance).toBe(balance);
+ await page.locator('#closeSettings').click();
+ await page.reload();expect((await state(page)).owned).toEqual(before.owned);
+});
+test('inventory supports a narrow phone viewport',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await seed(page,{schema:7,owned:[],peak:500,game:{balance:500,bet:50}});
+ await page.locator('#navPlayers').click();
+ await expect(page.locator('.inv-item')).toContainText('Kapsel');
+ const panel=page.locator('#settings');expect(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+2)).toBe(true);
+ await page.getByRole('button',{name:'Postaw 1 szt.',exact:true}).click();
+ expect((await state(page)).game.bet).toBe(50);
+});
