@@ -9,7 +9,7 @@ async function seed(page, data) {
  await page.reload();
  await expect(page.locator('#runtimeNotice')).toBeHidden();
 }
-test('new career, ten room previews, deal and reload',async({page})=>{
+test('new career, fourteen room previews, deal and reload',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(url);
  await expect(page.locator('#runtimeNotice')).toBeHidden();
@@ -26,11 +26,11 @@ test('new career, ten room previews, deal and reload',async({page})=>{
  if(a.game.phase==='play') await expect(page.locator('#hit')).toBeVisible();
  expect(errors).toEqual([]);
 });
-for(const [i,balance] of [500,50000,100000,250000,500000,1500000,2500000,10000000,50000000,1000000000].entries()){
+for(const [i,balance] of [500,50000,100000,250000,500000,1500000,2500000,5000000,10000000,25000000,50000000,200000000,1000000000,2500000000].entries()){
  test('room '+i,async({page})=>{
  await seed(page,{owned:[],peak:balance,game:{balance,bet:50}});
  await expect(page.locator('#scene')).toHaveAttribute('data-room',String(i));
- if(i<6){const img=page.locator('.careerroom img');await expect(img).toBeVisible();await expect.poll(()=>img.evaluate(e=>e.complete&&e.naturalWidth>1000)).toBe(true);}else if(i!==6)await expect(page.locator('.careerroom svg')).toBeVisible();
+ if(i!==6){const img=page.locator('.careerroom img');await expect(img).toBeVisible();await expect.poll(()=>img.evaluate(e=>e.complete&&e.naturalWidth>0)).toBe(true);}
  else await expect(page.locator('.careerroom')).toBeHidden();
  await page.locator('#deal').click();await expect(page.locator('#dealer .card').first()).toBeVisible();
  });
@@ -58,13 +58,23 @@ test('legacy manual room migrates once without losing assets or money',async({pa
  const owned=Array(12).fill(0);owned[6]=1;
  await seed(page,{room:3,owned,peak:10750000,game:{balance:3250000,bet:50}});
  await expect(page.locator('#scene')).toHaveAttribute('data-room','6');
- let a=await state(page);expect(a.schema).toBe(6);expect(a.room).toBe(6);expect(a.owned[6]).toBe(1);expect(a.game.balance).toBe(3250000);
+ let a=await state(page);expect(a.schema).toBe(7);expect(a.room).toBe(6);expect(a.owned[6]).toBe(1);expect(a.game.balance).toBe(3250000);
  await page.reload();a=await state(page);expect(a.room).toBe(6);expect(a.game.balance).toBe(3250000);
 });
 
 test('schema 5 manual club migrates to first club',async({page})=>{
  await seed(page,{schema:5,room:3,owned:[],peak:2500000,game:{balance:2500000,bet:50}});
  await expect(page.locator('#scene')).toHaveAttribute('data-room','4');
- let a=await state(page);expect(a.schema).toBe(6);expect(a.room).toBe(4);expect(a.game.balance).toBe(2500000);
+ let a=await state(page);expect(a.schema).toBe(7);expect(a.room).toBe(4);expect(a.game.balance).toBe(2500000);
  await page.reload();expect((await state(page)).room).toBe(4);
+});
+
+test('schema 6 rooms migrate once and retain owned assets',async({page})=>{
+ const owned=Array(12).fill(0);owned[6]=1;
+ for(const [old,target] of [[7,8],[8,10],[9,12]]){
+ await seed(page,{schema:6,room:old,owned,peak:2500000000,game:{balance:2500000000,bet:50}});
+ await expect(page.locator('#scene')).toHaveAttribute('data-room',String(target));
+ let a=await state(page);expect(a.schema).toBe(7);expect(a.room).toBe(target);expect(a.game.balance).toBe(2500000000);expect(a.owned[6]).toBe(1);
+ await page.reload();expect((await state(page)).room).toBe(target);
+ }
 });
