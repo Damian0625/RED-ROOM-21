@@ -78,3 +78,50 @@ test('schema 6 rooms migrate once and retain owned assets',async({page})=>{
  await page.reload();expect((await state(page)).room).toBe(target);
  }
 });
+
+test('all fourteen previews are available and do not change career',async({page})=>{
+ test.setTimeout(90000);
+ await page.setViewportSize({width:1280,height:720});
+ await seed(page,{schema:7,owned:[],peak:500,game:{balance:500,bet:50}});
+ const before=await state(page);
+ await page.locator('#navRooms').click();
+ const buttons=page.getByRole('button',{name:'Podgląd',exact:true});
+ await expect(buttons).toHaveCount(14);
+ for(let i=0;i<14;i++){
+   await buttons.nth(i).click();
+   await expect(page.locator('.roompreview')).toBeVisible();
+   if(i===6){
+     const preview=page.locator('.original-room-preview');
+     await expect(preview).toBeVisible();
+     expect(await preview.evaluate(e=>getComputedStyle(e).backgroundImage.startsWith('url("data:image/'))).toBe(true);
+   }else{
+     const img=page.locator('.roompreview img');
+     await expect.poll(()=>img.evaluate(e=>e.complete&&e.naturalWidth>0)).toBe(true);
+   }
+   expect((await state(page)).game.balance).toBe(before.game.balance);
+   expect((await state(page)).room).toBe(before.room);
+ }
+});
+for(const size of [{width:1280,height:720},{width:844,height:390},{width:390,height:844}]){
+ test('all rooms fit the play area '+size.width+'x'+size.height,async({page})=>{
+   test.setTimeout(120000);
+   await page.setViewportSize(size);
+   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+   for(const [i,balance] of [500,50000,100000,250000,500000,1500000,2500000,5000000,10000000,25000000,50000000,200000000,1000000000,2500000000].entries()){
+     await seed(page,{schema:7,owned:[],peak:balance,game:{balance,bet:50}});
+     await expect(page.locator('#scene')).toHaveAttribute('data-room',String(i));
+     await page.locator('#deal').click();
+     await expect(page.locator('#dealer .card').first()).toBeVisible();
+     const bounds=await page.evaluate(()=>{
+       const frame=document.querySelector('#scene').getBoundingClientRect();
+       return [...document.querySelectorAll('.controls button:not([hidden]),.surface .card,.betbar,.balanceBox')].filter(e=>e.getClientRects().length).map(e=>{
+         const r=e.getBoundingClientRect();
+         return {name:e.id||e.className,inside:r.left>=frame.left-2&&r.right<=frame.right+2&&r.top>=frame.top-2&&r.bottom<=frame.bottom+2};
+       });
+     });
+     expect(bounds.filter(e=>!e.inside)).toEqual([]);
+     if(size.width===1280)await page.screenshot({path:test.info().outputPath('room-'+String(i+1).padStart(2,'0')+'.png')});
+   }
+   expect(errors).toEqual([]);
+ });
+}
