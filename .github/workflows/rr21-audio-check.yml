@@ -1,0 +1,25 @@
+name: RR21 audio checks
+on:
+  push:
+    paths:
+      - audio-engine.js
+      - tests/audio-engine.test.cjs
+      - .github/workflows/rr21-audio-check.yml
+  pull_request:
+    paths:
+      - audio-engine.js
+      - tests/audio-engine.test.cjs
+      - .github/workflows/rr21-audio-check.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check audio-engine.js
+      - run: node --test tests/audio-engine.test.cjs
