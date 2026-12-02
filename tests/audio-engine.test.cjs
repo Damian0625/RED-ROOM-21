@@ -82,3 +82,16 @@ test('muting coins does not schedule coin effects or cancel card effects',async(
  assert.ok(cards.every(n=>!n.cancelled));
  audio.pause();
 });
+
+test('soundtrack level normalization preserves headroom and equalizes quiet and loud tracks',()=>{
+ const {musicGain}=require('../audio-engine.js');
+ const buf=(a)=>({numberOfChannels:1,getChannelData:()=>Float32Array.from(a)});
+ for(const amplitude of [.048,.12,.24,.325]){
+  const b=buf([amplitude,-amplitude,amplitude,-amplitude]);
+  assert.ok(Math.abs(musicGain(b)*amplitude-.045)<.000001);
+ }
+ const impulse=Array(1000).fill(0);impulse[0]=1.2;
+ assert.ok(musicGain(buf(impulse))*1.2<=.750001);
+ assert.equal(musicGain(buf([0,0])),0);
+ assert.equal(musicGain(buf([.001,-.001])),1);
+});
