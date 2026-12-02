@@ -29,7 +29,7 @@ Loops re-rendered from field recordings by todak-public, source https://github.c
 These six loops are reused across fourteen rooms. They are not fourteen unique recordings.
 
 ## Separate soundtrack import (CC0)
-The four tracks below were imported successfully on 2026-12-02 and are embedded in audio/music.js. Shortened mono MP3 versions use fades at the loop boundaries. Subjective listening and license-page review are still outstanding.
+The four tracks below were imported successfully on 2026-12-02 and are embedded in audio/music.js. Shortened mono MP3 versions use fades at the loop boundaries. All four source listings were checked on 2026-12-02 and identify the tracks as CC0, including Fupi's derivative of Jason Shaw's CC0 Bird in Hand. Subjective listening remains outstanding.
 - music_dusk: iamoneabe, Night Shift — https://opengameart.org/content/night-shift
 - music_club: wipics, City Loop — https://opengameart.org/content/city-loop-0
 - jazz: Ruskerdax, Moil — https://opengameart.org/content/moil
