@@ -232,3 +232,21 @@ test('audio settings and independent coin control survive reload',async({page})=
  await page.getByRole('checkbox',{name:'Wycisz wszystko'}).uncheck();
  await expect(page.getByRole('slider',{name:'Monety i kapsle'})).toHaveValue('0');
 });
+
+test('dealer reveals the hidden card on stand without replaying on reload',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await seed(page,{schema:7,owned:[],peak:500,game:{
+  balance:450,bet:50,phase:'play',dealer:[['10','♣'],['7','♦']],
+  hands:[[['10','♠'],['8','♥']]],wagers:[50],shoe:[['2','♣']],active:0,roundStart:500
+ }});
+ await expect(page.locator('#dealer .card.back')).toHaveCount(1);
+ await page.locator('#stand').click();
+ await expect(page.locator('#dealer .card.back')).toHaveCount(0);
+ await expect(page.locator('#dealer .card.rr-reveal')).toHaveCount(1);
+ await expect(page.locator('#dealer .card').nth(1)).toContainText('7');
+ await expect(page.locator('#deal')).toBeEnabled();
+ expect((await state(page)).game.balance).toBe(550);
+ await page.reload();
+ await expect(page.locator('#dealer .rr-reveal')).toHaveCount(0);
+ expect((await state(page)).game.balance).toBe(550);
+});
