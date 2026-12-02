@@ -504,4 +504,79 @@ function installAudio(){
 }
 
 installAudio();
+function installDealerMotion(){
+ const stage=$("scene"),settings=$("navSettings"),reduce=window.matchMedia("(prefers-reduced-motion: reduce)");
+ // Face centers and mask radii measured against the original photograph for each room.
+ const faces=[
+  [.51,.28,.061,.118],[.56,.26,.067,.22],[.56,.18,.075,.16],[.53,.14,.075,.15],
+  [.55,.19,.085,.20],[.59,.20,.085,.20],[.51,.115,.052,.105],[.46,.24,.105,.19],
+  [.53,.24,.095,.19],[.55,.25,.095,.19],[.46,.23,.10,.19],[.47,.24,.09,.19],
+  [.54,.25,.075,.22],[.56,.20,.075,.21]
+ ];
+ const style=document.createElement("style");
+ style.textContent=`
+ .rr-dealer-motion{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+ .rr-dealer-motion[hidden]{display:none}
+ .rr-dealer-motion img{position:absolute;max-width:none;max-height:none;object-fit:fill;pointer-events:none}
+ @keyframes rrNod{0%,100%{transform:none}40%{transform:translateY(.32cqw) rotate(.65deg)}70%{transform:translateY(.1cqw)}}
+ @keyframes rrTilt{0%,100%{transform:none}48%{transform:translateX(.18cqw) rotate(-.85deg)}}
+ @keyframes rrLift{0%,100%{transform:none}45%{transform:translateY(-.22cqw) rotate(.65deg)}}
+ @media(prefers-reduced-motion:reduce){.rr-dealer-motion{display:none!important}}
+ `;
+ document.head.append(style);
+ const layer=document.createElement("div");layer.className="rr-dealer-motion";layer.setAttribute("aria-hidden","true");layer.hidden=true;stage.append(layer);
+ let enabled=true,epoch=0;
+ try{enabled=localStorage.getItem("rr21-dealer-motion")!=="off"}catch(e){}
+ function stop(){epoch++;layer.hidden=true;layer.replaceChildren();delete layer.dataset.cue}
+ const originalImage=new Image();
+ const originalBackground=stage.style.getPropertyValue("--rr-original-room");
+ const match=originalBackground.match(/^url\(["']?(data:image\/[^"')]+)["']?\)$/);
+ if(match)originalImage.src=match[1];
+ function source(room){
+  if(room===6)return originalImage;
+  return stage.querySelector(".careerroom img");
+ }
+ function show(kind){
+  stop();
+  if(!enabled||reduce.matches||document.hidden||!$("settings").hidden)return;
+  const room=Number(stage.dataset.room),face=faces[room],src=source(room);
+  if(!face||!src?.complete||!src.naturalWidth||!src.naturalHeight)return;
+  const stageRect=stage.getBoundingClientRect(),r=room===6?stageRect:src.getBoundingClientRect();
+  if(!r.width||!r.height)return;
+  let width=r.width,height=r.height,left=r.left-stageRect.left,top=r.top-stageRect.top;
+  if(room!==6){
+   const css=getComputedStyle(src),fit=css.objectFit;
+   if(fit==="contain"||fit==="cover"){
+    const scale=(fit==="cover"?Math.max:Math.min)(r.width/src.naturalWidth,r.height/src.naturalHeight);
+    width=src.naturalWidth*scale;height=src.naturalHeight*scale;
+    const pos=css.objectPosition.split(" ");
+    const fraction=(v)=>v==="left"||v==="top"?0:v==="right"||v==="bottom"?1:v?.endsWith("%")?parseFloat(v)/100:.5;
+    left+=(r.width-width)*fraction(pos[0]);top+=(r.height-height)*fraction(pos[1]);
+   }
+  }
+  const [x,y,rx,ry]=face,patch=document.createElement("img");
+  patch.src=src.src;patch.alt="";patch.draggable=false;
+  Object.assign(patch.style,{left:left+"px",top:top+"px",width:width+"px",height:height+"px",transformOrigin:(x*100)+"% "+(y*100)+"%"});
+  const mask="radial-gradient(ellipse "+rx*100+"% "+ry*100+"% at "+x*100+"% "+y*100+"%, #000 42%, transparent 100%)";
+  patch.style.maskImage=mask;patch.style.webkitMaskImage=mask;
+  layer.append(patch);layer.hidden=false;layer.dataset.cue=kind;
+  const animation=kind==="win"?"rrLift":kind==="loss"||kind==="idle"?"rrTilt":"rrNod";
+  const token=epoch;
+  patch.style.animation=animation+" 850ms ease-in-out both";
+  patch.addEventListener("animationend",()=>{if(token===epoch)stop()},{once:true});
+  setTimeout(()=>{if(token===epoch)stop()},1100);
+ }
+ const prevCue=showCue;showCue=function(c){prevCue(c);if(c)show(c.kind);else stop()};
+ const prevRender=render;let lastRoom=stage.dataset.room;
+ render=function(animate=false){prevRender(animate);if(lastRoom!==stage.dataset.room){lastRoom=stage.dataset.room;stop()}};
+ const open=settings.onclick;settings.onclick=function(){stop();open();const b=document.createElement("button");b.type="button";
+  const refresh=()=>{b.textContent="Ruch krupierki: "+(enabled?"włączony":"wyłączony");b.setAttribute("aria-pressed",String(enabled))};
+  refresh();b.onclick=()=>{enabled=!enabled;try{localStorage.setItem("rr21-dealer-motion",enabled?"on":"off")}catch(e){}if(!enabled)stop();refresh()};$("careerBody").append(b);
+ };
+ document.addEventListener("visibilitychange",()=>{if(document.hidden)stop()});
+ window.addEventListener("pagehide",stop);window.addEventListener("resize",stop);
+ if(reduce.addEventListener)reduce.addEventListener("change",stop);
+}
+installDealerMotion();
+document.querySelector(".version").textContent="v0.4.15 • AUDIO / RUCH • PLN";
 </script></body></html>
