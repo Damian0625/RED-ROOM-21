@@ -443,3 +443,24 @@ test('all 19 decoded recordings contain non-silent audio',async({page})=>{
  expect(result.filter(x=>!Number.isFinite(x.rms)||x.rms<0.0001||x.peak<0.001||x.duration<=0)).toEqual([]);
  console.log('RR21_AUDIO_SIGNAL',JSON.stringify(result));
 });
+
+test('all four real soundtracks have matched output level and peak headroom',async({page})=>{
+ test.setTimeout(60000);
+ await page.goto(url);
+ const levels=await page.evaluate(async()=>{
+  const ctx=new (window.AudioContext||window.webkitAudioContext)();
+  try{
+   const out=[];
+   for(const key of ['music_dusk','music_club','jazz','music_lounge']){
+    const bytes=Uint8Array.from(atob(window.RR_AUDIO_SAMPLES[key].split(',')[1]),x=>x.charCodeAt(0));
+    const b=await ctx.decodeAudioData(bytes.buffer),gain=RR_AUDIO.musicGain(b);
+    let sum=0,n=0,peak=0;
+    for(let c=0;c<b.numberOfChannels;c++){const a=b.getChannelData(c);for(let i=0;i<a.length;i++){const v=a[i]*gain;sum+=v*v;n++;peak=Math.max(peak,Math.abs(v))}}
+    out.push({key,rms:Math.sqrt(sum/n),peak});
+   }
+   return out;
+  }finally{await ctx.close()}
+ });
+ expect(levels).toHaveLength(4);
+ expect(levels.filter(x=>x.rms<.04||x.rms>.046||x.peak>.751)).toEqual([]);
+});
