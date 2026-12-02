@@ -364,3 +364,22 @@ test('all four embedded soundtrack MP3s decode in the browser offline',async({pa
  const map=await page.evaluate(()=>RR_AUDIO.musicKeys.slice());
  expect(map).toEqual(['music_dusk','music_dusk','music_dusk','music_dusk','music_club','music_club','jazz','jazz','jazz','jazz','music_lounge','music_lounge','music_lounge','music_lounge']);
 });
+
+test('all nine effects and six ambient loops decode offline in browser',async({page})=>{
+ test.setTimeout(60000);
+ await page.goto(url);
+ const results=await page.evaluate(async()=>{
+  const keys=['card','shuffle','flip','chip','coin','paper','metal','object','heavy','amb_city_wet_road','amb_rain_soft','amb_crowd','amb_cafe','amb_fire_hearth','amb_waves_calm'];
+  const ctx=new (window.AudioContext||window.webkitAudioContext)();
+  try{return await Promise.all(keys.map(async key=>{
+   try{
+    const data=window.RR_AUDIO_SAMPLES[key];
+    const bytes=Uint8Array.from(atob(data.split(',')[1]),x=>x.charCodeAt(0));
+    const b=await ctx.decodeAudioData(bytes.buffer);
+    return {key,ok:b.duration>0&&b.numberOfChannels>=1};
+   }catch(e){return {key,ok:false,error:String(e)}}
+  }));}finally{await ctx.close()}
+ });
+ expect(results.filter(x=>!x.ok)).toEqual([]);
+ expect(results).toHaveLength(15);
+});
