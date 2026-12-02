@@ -342,3 +342,25 @@ test('dealer movement stays hidden under reduced motion',async({page})=>{
  await expect(page.locator('.rr-dealer-motion')).toBeHidden();
  expect((await state(page)).game.balance).toBe(550);
 });
+
+test('all four embedded soundtrack MP3s decode in the browser offline',async({page})=>{
+ test.setTimeout(60000);
+ await page.goto(url);
+ const results=await page.evaluate(async()=>{
+  const C=window.AudioContext||window.webkitAudioContext;
+  const ctx=new C(),out=[];
+  try{
+   for(const key of ['music_dusk','music_club','jazz','music_lounge']){
+    const data=window.RR_AUDIO_SAMPLES[key];
+    if(!data){out.push({key,ok:false});continue}
+    const bytes=Uint8Array.from(atob(data.split(',')[1]),x=>x.charCodeAt(0));
+    const b=await ctx.decodeAudioData(bytes.buffer);
+    out.push({key,ok:b.duration>=5&&b.numberOfChannels>=1&&b.sampleRate>0});
+   }
+   return out;
+  }finally{await ctx.close()}
+ });
+ expect(results).toEqual(['music_dusk','music_club','jazz','music_lounge'].map(key=>({key,ok:true})));
+ const map=await page.evaluate(()=>RR_AUDIO.musicKeys.slice());
+ expect(map).toEqual(['music_dusk','music_dusk','music_dusk','music_dusk','music_club','music_club','jazz','jazz','jazz','jazz','music_lounge','music_lounge','music_lounge','music_lounge']);
+});
