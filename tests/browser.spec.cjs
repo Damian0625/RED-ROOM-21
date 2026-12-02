@@ -311,3 +311,34 @@ test('all fourteen ambient scenes match room and respect reduced motion',async({
   expect(await layers.evaluateAll(es=>es.every(e=>getComputedStyle(e).animationName==='none'))).toBe(true);
  }
 });
+
+test('dealer head-motion layer reacts to a deterministic win and can be disabled',async({page})=>{
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await seed(page,{schema:7,owned:[],peak:500,game:{
+  balance:450,bet:50,phase:'play',dealer:[['10','♣'],['7','♦']],
+  hands:[[['10','♠'],['8','♥']]],wagers:[50],shoe:[['2','♣']],active:0,roundStart:500
+ }});
+ await expect.poll(()=>page.locator('.careerroom img').evaluate(e=>e.complete&&e.naturalWidth>0)).toBe(true);
+ await page.locator('#stand').click();
+ const layer=page.locator('.rr-dealer-motion');
+ await expect(layer).toHaveAttribute('data-cue','win',{timeout:1000});
+ await expect(layer.locator('img')).toHaveCount(1);
+ expect((await state(page)).game.balance).toBe(550);
+ await expect(layer).toBeHidden();
+ await page.locator('#navSettings').click();
+ await page.getByRole('button',{name:'Ruch krupierki: włączony',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Ruch krupierki: wyłączony',exact:true})).toBeVisible();
+ await page.reload();
+ await page.locator('#navSettings').click();
+ await expect(page.getByRole('button',{name:'Ruch krupierki: wyłączony',exact:true})).toBeVisible();
+});
+test('dealer movement stays hidden under reduced motion',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await seed(page,{schema:7,owned:[],peak:500,game:{
+  balance:450,bet:50,phase:'play',dealer:[['10','♣'],['7','♦']],
+  hands:[[['10','♠'],['8','♥']]],wagers:[50],shoe:[['2','♣']],active:0,roundStart:500
+ }});
+ await page.locator('#stand').click();
+ await expect(page.locator('.rr-dealer-motion')).toBeHidden();
+ expect((await state(page)).game.balance).toBe(550);
+});
