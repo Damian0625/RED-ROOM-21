@@ -27,3 +27,10 @@ Loops re-rendered from field recordings by todak-public, source https://github.c
 - city_wet_road: klau78 — https://freesound.org/people/klau78/sounds/648786/
 - waves_calm: profispiesser — https://freesound.org/people/profispiesser/sounds/543819/
 These six loops are reused across fourteen rooms. They are not fourteen unique recordings.
+
+## Separate soundtrack import (CC0)
+The following tracks are selected for the optional import; they are not shipped until audio/music.js contains the generated bank. Shortened mono MP3 versions use fades at the loop boundaries, and have not yet been auditioned.
+- music_dusk: iamoneabe, Night Shift — https://opengameart.org/content/night-shift
+- music_club: wipics, City Loop — https://opengameart.org/content/city-loop-0
+- jazz: Ruskerdax, Moil — https://opengameart.org/content/moil
+- music_lounge: Fupi, Bird in Hand Night, derived from Jason Shaw — https://opengameart.org/content/bird-in-hand-night
