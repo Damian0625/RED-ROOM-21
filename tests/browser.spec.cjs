@@ -264,3 +264,34 @@ test('room image is retained during stake changes and replaced only on room swit
  await expect(page.locator('.careerroom img')).toBeVisible();
  await expect(page.locator('.careerroom img')).not.toHaveAttribute('data-stability-probe','yes');
 });
+
+test('all pawn assets can be bought and sold without wealth loss',async({page})=>{
+ test.setTimeout(120000);
+ await seed(page,{schema:7,owned:[],peak:10000000000,game:{balance:10000000000,bet:50}});
+ const original=(await state(page)).game.balance;
+ await page.locator('#navGallery').click();
+ const assets=page.locator('.inv-item');
+ await expect(assets).toHaveCount(12);
+ for(let i=0;i<12;i++){
+  const item=assets.nth(i);
+  await item.getByRole('button',{name:'Kup',exact:true}).click();
+  expect((await state(page)).owned[i]).toBe(1);
+  await item.getByRole('button',{name:'Sprzedaj',exact:true}).click();
+  const saved=await state(page);
+  expect(saved.owned[i]).toBe(0);
+  expect(saved.game.balance).toBe(original);
+ }
+ await page.reload();
+ expect((await state(page)).game.balance).toBe(original);
+});
+test('all navigation panels open and return without changing saved wealth',async({page})=>{
+ await seed(page,{schema:7,owned:[],peak:500,game:{balance:500,bet:50}});
+ for(const [id,title] of [['navRooms','KARIERA'],['navPlayers','EKWIPUNEK'],['navGallery','LOMBARD'],['navStats','OSIĄGNIĘCIA'],['navSettings','USTAWIENIA'],['navExit','PAUZA']]){
+  await page.locator('#'+id).click();
+  await expect(page.locator('#settings')).toBeVisible();
+  await expect(page.locator('#dialogTitle')).toContainText(title);
+  await page.locator('#closeSettings').click();
+  await expect(page.locator('#settings')).toBeHidden();
+  expect((await state(page)).game.balance).toBe(500);
+ }
+});
