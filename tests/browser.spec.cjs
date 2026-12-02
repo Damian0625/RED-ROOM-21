@@ -216,3 +216,19 @@ test('ambient scene effects change and can be disabled persistently',async({page
  await expect(page.locator('.rr-fx-bulb')).toHaveCount(1);
  await expect(page.locator('.rr-fx-rain')).toHaveCount(0);
 });
+
+test('audio settings and independent coin control survive reload',async({page})=>{
+ await seed(page,{schema:7,owned:[],peak:500,game:{balance:500,bet:50}});
+ await page.locator('#navSettings').click();
+ await expect(page.locator('.audio-row input')).toHaveCount(6);
+ const coins=page.getByRole('slider',{name:'Monety i kapsle'});
+ await coins.fill('0');
+ await page.getByRole('button',{name:'Odsłuch monet',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('rr21-audio-v1')).coins)).toBe(0);
+ await page.getByRole('checkbox',{name:'Wycisz wszystko'}).check();
+ await expect(coins).toBeDisabled();
+ await page.reload();await page.locator('#navSettings').click();
+ await expect(page.getByRole('checkbox',{name:'Wycisz wszystko'})).toBeChecked();
+ await page.getByRole('checkbox',{name:'Wycisz wszystko'}).uncheck();
+ await expect(page.getByRole('slider',{name:'Monety i kapsle'})).toHaveValue('0');
+});
