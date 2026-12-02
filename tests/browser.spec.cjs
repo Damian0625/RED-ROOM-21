@@ -383,3 +383,60 @@ test('all nine effects and six ambient loops decode offline in browser',async({p
  expect(results.filter(x=>!x.ok)).toEqual([]);
  expect(results).toHaveLength(15);
 });
+
+test('group roster shows three distinct photographic portraits before and after the round',async({page})=>{
+ await seed(page,{schema:7,owned:[],peak:500,game:{balance:500,bet:50,group:true}});
+ const roster=page.locator('.rrgroup .rr-ai-player');
+ await expect(roster).toHaveCount(3);
+ const imgs=page.locator('.rr-ai-portrait img');
+ await expect(imgs).toHaveCount(3);
+ await expect.poll(()=>imgs.evaluateAll(es=>es.every(e=>e.complete&&e.naturalWidth>0))).toBe(true);
+ expect(await imgs.evaluateAll(es=>new Set(es.map(e=>e.src)).size)).toBe(3);
+ await page.locator('#deal').click();
+ if((await state(page)).game.phase==='play')await page.locator('#stand').click();
+ await expect(roster).toHaveCount(3);
+ expect(Object.values((await state(page)).game.npcStats).every(x=>x.wins+x.losses+x.pushes===1)).toBe(true);
+ await page.reload();
+ await expect(roster).toHaveCount(3);
+ await expect.poll(()=>imgs.evaluateAll(es=>es.every(e=>e.complete&&e.naturalWidth>0))).toBe(true);
+});
+test('iPhone sized touch session retains group portraits and saves a completed round',async({browser})=>{
+ const ctx=await browser.newContext({viewport:{width:844,height:390},hasTouch:true,deviceScaleFactor:2,isMobile:true});
+ const page=await ctx.newPage();
+ try{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await seed(page,{schema:7,owned:[],peak:500,game:{balance:450,bet:50,phase:'play',group:true,dealer:[['10','♣'],['7','♦']],hands:[[['10','♠'],['8','♥']]],wagers:[50],shoe:[['2','♣']],active:0,roundStart:500}});
+  await expect(page.locator('.rr-ai-portrait img')).toHaveCount(3);
+  await page.locator('#stand').tap();
+  expect((await state(page)).game.balance).toBe(550);
+  await expect(page.locator('#deal')).toBeEnabled();
+  const bounds=await page.locator('.rrgroup').boundingBox();
+  expect(bounds.x).toBeGreaterThanOrEqual(0);
+  expect(bounds.x+bounds.width).toBeLessThanOrEqual(844.5);
+  await page.reload();
+  expect((await state(page)).game.balance).toBe(550);
+  await expect(page.locator('.rrgroup .rr-ai-player')).toHaveCount(3);
+ }finally{await ctx.close()}
+});
+test('all 19 decoded recordings contain non-silent audio',async({page})=>{
+ test.setTimeout(60000);
+ await page.goto(url);
+ const result=await page.evaluate(async()=>{
+  const keys=['card','shuffle','flip','chip','coin','paper','metal','object','heavy','amb_city_wet_road','amb_rain_soft','amb_crowd','amb_cafe','amb_fire_hearth','amb_waves_calm','music_dusk','music_club','jazz','music_lounge'];
+  const ctx=new (window.AudioContext||window.webkitAudioContext)();
+  try{
+   const out=[];
+   for(const key of keys){
+    const bytes=Uint8Array.from(atob(window.RR_AUDIO_SAMPLES[key].split(',')[1]),x=>x.charCodeAt(0));
+    const b=await ctx.decodeAudioData(bytes.buffer);
+    let sum=0,peak=0,n=0;
+    for(let c=0;c<b.numberOfChannels;c++){const a=b.getChannelData(c);for(let i=0;i<a.length;i++){sum+=a[i]*a[i];peak=Math.max(peak,Math.abs(a[i]));n++}}
+    out.push({key,peak,rms:Math.sqrt(sum/n),duration:b.duration});
+   }
+   return out;
+  }finally{await ctx.close()}
+ });
+ expect(result).toHaveLength(19);
+ expect(result.filter(x=>!Number.isFinite(x.rms)||x.rms<0.0001||x.peak<0.001||x.duration<=0)).toEqual([]);
+ console.log('RR21_AUDIO_SIGNAL',JSON.stringify(result));
+});
