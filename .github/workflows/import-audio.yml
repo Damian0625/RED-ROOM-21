@@ -1,0 +1,16 @@
+name: Import CC0 audio
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python3 tools/import-audio.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rr21-cc0-audio
+          path: audio/samples.js
