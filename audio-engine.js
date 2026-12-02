@@ -9,10 +9,22 @@ const musicKeys=["music_dusk","music_dusk","music_dusk","music_dusk","music_club
 const ambienceKeys=["city_wet_road","rain_soft","crowd","cafe","crowd","crowd","cafe","cafe","fire_hearth","cafe","fire_hearth","city_wet_road","fire_hearth","waves_calm"];
 function normalize(x={}){if(!x||typeof x!=="object")x={};const y={...defaults};for(const k of Object.keys(defaults))if(k!=="mute"&&typeof x[k]==="number"&&Number.isFinite(x[k]))y[k]=Math.max(0,Math.min(100,x[k]));y.mute=x.mute===true;return y}
 function itemType(n){n=String(n).toLowerCase();if(/monet|grosz|kapsel/.test(n))return "coin";if(/banknot|dokument|akt własności|udział/.test(n))return "paper";if(/żeton/.test(n))return "chip";if(/plakiet|sztab/.test(n))return "heavy";if(/zegarek|pierścion/.test(n))return "metal";return "object"}
+// Keep different soundtrack recordings at a similar RMS while preserving headroom.
+function musicGain(buffer){
+ if(!buffer||!Number.isInteger(buffer.numberOfChannels)||buffer.numberOfChannels<1)return .25;
+ let sum=0,peak=0,n=0;
+ for(let c=0;c<buffer.numberOfChannels;c++){
+  const data=buffer.getChannelData(c);
+  for(let i=0;i<data.length;i++){const v=data[i];if(!Number.isFinite(v))return .25;sum+=v*v;peak=Math.max(peak,Math.abs(v));n++}
+ }
+ if(!n||peak<.0001)return 0;
+ const rms=Math.sqrt(sum/n);
+ return Math.min(1,.045/rms,.75/peak);
+}
 function create(env=root){
  let settings=normalize(),ctx=null,buses={},noise=null,room=0,loop=null,beat=0,ambient=null,started=false;
  try{settings=normalize(JSON.parse(env.localStorage.getItem("rr21-audio-v1")||"{}"))}catch(e){}
- const samples=()=>env.RR_AUDIO_SAMPLES||{},decoded=new Map(),pending=new Map();
+ const samples=()=>env.RR_AUDIO_SAMPLES||{},decoded=new Map(),pending=new Map(),musicLevels=new WeakMap();
  const transients=new Map();
  function track(source,bus,...nodes){const cleanup=()=>{transients.delete(source);for(const n of [source,...nodes])try{n.disconnect()}catch(e){}};transients.set(source,{bus,cleanup});source.onended=cleanup;}
  function stopTransients(busesToStop=null){for(const [source,entry] of [...transients]){if(busesToStop&&!busesToStop.includes(entry.bus))continue;try{source.stop()}catch(e){}entry.cleanup();}}
@@ -38,7 +50,7 @@ function create(env=root){
  function background(){if(!ctx||!started||ctx.state!=="running")return;stopAmbient();const [kind]=rooms[room];const src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();src.buffer=noise;src.loop=true;f.type="lowpass";f.frequency.value={hum:160,rain:2300,vent:350,club:180,room:520,fire:850,city:260,waves:540}[kind];g.gain.value={hum:.035,rain:.035,vent:.045,club:.04,room:.02,fire:.024,city:.03,waves:.055}[kind];src.connect(f);f.connect(g);g.connect(buses.ambient);src.start();ambient=src;const token=ambientEpoch;void loadSample('amb_'+ambienceKeys[room]).then(buffer=>{if(!buffer||token!==ambientEpoch||!started||ctx.state!=='running')return;try{ambient.stop()}catch(e){}const a=ctx.createBufferSource(),gain=ctx.createGain();a.buffer=buffer;a.loop=true;gain.gain.value=.18;a.connect(gain);gain.connect(buses.ambient);a.start();ambient=a;ambientRecorded=true})}
  let musicSource=null,musicPending=0,musicActive=false;
  function stopMusic(){musicPending++;musicActive=false;stopTransients(["music"]);if(musicSource){try{musicSource.stop()}catch(e){}musicSource=null}}
- async function musicRecording(){stopMusic();const token=musicPending;const buffer=await loadSample(musicKeys[room]);if(!buffer||token!==musicPending||!started||ctx.state!=="running")return;const src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=buffer;src.loop=true;g.gain.value=.25;src.connect(g);g.connect(buses.music);src.start();musicSource=src;musicActive=true}
+ async function musicRecording(){stopMusic();const token=musicPending;const buffer=await loadSample(musicKeys[room]);if(!buffer||token!==musicPending||!started||ctx.state!=="running")return;const src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=buffer;src.loop=true;if(!musicLevels.has(buffer))musicLevels.set(buffer,musicGain(buffer));g.gain.value=musicLevels.get(buffer);src.connect(g);g.connect(buses.music);src.start();musicSource=src;musicActive=true}
  function tick(){if(!started||ctx.state!=="running"||settings.mute)return;const [kind,bpm,base]=rooms[room];const step=beat++,degree=[0,3,7,10,7,5,3,0][step%8],f=440*Math.pow(2,(base+degree-69)/12),dur=60/bpm;
  if(!musicActive){if(step%4===0)tone("music",f/2,dur*.85,.045,"sine");tone("music",f,dur*.65,room>=6?.022:.016,room>=6?"sine":"triangle");if(room===4||room===5)tone("music",65,.17,.09,"sine",0,35)}
  if(ambientRecorded)return;if(kind==="fire"&&step%3===0)hiss("ambient",2500,.08,.024);if(kind==="rain"&&step%4===0)hiss("ambient",1800,.12,.025);if(kind==="waves"&&step%4===0)hiss("ambient",420,dur*1.7,.045);if(kind==="hum"&&step%8===0)tone("ambient",52,.7,.018,"sine");}
@@ -64,5 +76,5 @@ function create(env=root){
  function pause(){epoch++;unlocking=null;if(loop!==null)env.clearInterval(loop);loop=null;stopAmbient();stopMusic();stopTransients();started=false;if(ctx&&ctx.state!=="closed")void ctx.suspend().catch(()=>{})}
  return {get settings(){return {...settings}},get active(){return started},set,unlock,play,changeRoom,pause};
 }
-const api={create,normalize,itemType,rooms,defaults,ambienceKeys,musicKeys};if(typeof module!=="undefined")module.exports=api;else root.RR_AUDIO=api;
+const api={create,normalize,itemType,rooms,defaults,ambienceKeys,musicKeys,musicGain};if(typeof module!=="undefined")module.exports=api;else root.RR_AUDIO=api;
 })(globalThis);
