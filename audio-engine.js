@@ -37,9 +37,10 @@ function create(env=root){
  if(!musicActive){if(step%4===0)tone("music",f/2,dur*.85,.045,"sine");tone("music",f,dur*.65,room>=6?.022:.016,room>=6?"sine":"triangle");if(room===4||room===5)tone("music",65,.17,.09,"sine",0,35)}
  if(kind==="fire"&&step%3===0)hiss("ambient",2500,.08,.024);if(kind==="rain"&&step%4===0)hiss("ambient",1800,.12,.025);if(kind==="waves"&&step%4===0)hiss("ambient",420,dur*1.7,.045);if(kind==="hum"&&step%8===0)tone("ambient",52,.7,.018,"sine");}
  function restart(){if(loop!==null)env.clearInterval(loop);loop=null;if(!started)return;beat=0;background();void musicRecording();loop=env.setInterval(tick,60000/rooms[room][1]);tick()}
- async function unlock(){if(started&&ctx?.state==="running")return true;if(!init())return false;try{await ctx.resume();if(ctx.state!=="running")return false;started=true;restart();for(const k of ["card","shuffle","flip","chip","coin"])void loadSample(k);return true}catch(e){return false}}
+ let unlocking=null,epoch=0;
+ function unlock(){if(started&&ctx?.state==="running")return Promise.resolve(true);if(unlocking)return unlocking;if(!init())return Promise.resolve(false);const current=epoch;unlocking=(async()=>{try{await ctx.resume();if(ctx.state!=="running"||current!==epoch)return false;started=true;restart();for(const k of ["card","shuffle","flip","chip","coin"])void loadSample(k);return true}catch(e){return false}})().finally(()=>{unlocking=null});return unlocking}
  function changeRoom(i){if(!Number.isInteger(i)||!rooms[i]||i===room)return;room=i;if(started)restart()}
- function pause(){if(loop!==null)env.clearInterval(loop);loop=null;stopAmbient();stopMusic();started=false;if(ctx?.state==="running")void ctx.suspend().catch(()=>{})}
+ function pause(){epoch++;if(loop!==null)env.clearInterval(loop);loop=null;stopAmbient();stopMusic();started=false;if(ctx?.state==="running")void ctx.suspend().catch(()=>{})}
  return {get settings(){return {...settings}},get active(){return started},set,unlock,play,changeRoom,pause};
 }
 const api={create,normalize,itemType,rooms,defaults};if(typeof module!=="undefined")module.exports=api;else root.RR_AUDIO=api;
