@@ -176,3 +176,43 @@ test('photographic inventory stake loads and keeps its value',async({page})=>{
  expect((await state(page)).game.bet).toBe(50);
  expect((await state(page)).game.balance).toBe(500);
 });
+
+test('denominations use separate readable artwork',async({page})=>{
+ await seed(page,{schema:7,owned:[],peak:38800,game:{balance:38800,bet:50}});
+ const art=await page.evaluate(()=>['Banknot 10 zł','Banknot 20 zł','Banknot 50 zł','Banknot 100 zł','Banknot 200 zł','Banknot 500 zł','Moneta 1 zł','Moneta 2 zł','Moneta 5 zł','Grosz','Żeton 100 zł','Żeton 500 zł','Żeton 1000 zł','Plakietka 25 000 zł'].map(n=>denominationArt(n,8)));
+ expect(new Set(art).size).toBe(art.length);
+ expect(art.every(x=>x.startsWith('<svg'))).toBe(true);
+ await page.locator('#navPlayers').click();
+ const coin=page.locator('.inv-item img.denom-photo').first();
+ await expect(coin).toBeVisible();
+ await expect.poll(()=>coin.evaluate(e=>e.complete&&e.naturalWidth>0)).toBe(true);
+});
+test('group AI strategies and persistent results',async({page})=>{
+ await seed(page,{schema:7,owned:[],peak:50000,game:{balance:50000,bet:50,group:true}});
+ await page.locator('#deal').click();
+ if((await state(page)).game.phase==='play')await page.locator('#stand').click();
+ const a=await state(page);
+ expect(a.game.npcs).toHaveLength(3);
+ expect(a.game.npcs.map(p=>p.style)).toEqual(['Ostrożna','Taktyczna','Ryzykowna']);
+ expect(Object.values(a.game.npcStats).every(x=>x.wins+x.losses+x.pushes===1)).toBe(true);
+ await page.reload();
+ expect((await state(page)).game.npcStats).toEqual(a.game.npcStats);
+});
+test('ambient scene effects change and can be disabled persistently',async({page})=>{
+ await seed(page,{schema:7,owned:[],peak:50000,game:{balance:50000,bet:50}});
+ await expect(page.locator('.rr-fx-smoke')).toHaveCount(1);
+ await expect(page.locator('.rr-fx-rain')).toHaveCount(1);
+ await page.locator('#navSettings').click();
+ await page.getByRole('button',{name:'Animacje otoczenia: włączone',exact:true}).click();
+ await expect(page.locator('.rr-ambient')).toBeHidden();
+ await page.reload();await expect(page.locator('.rr-ambient')).toBeHidden();
+ await page.locator('#navSettings').click();
+ await page.getByRole('button',{name:'Animacje otoczenia: wyłączone',exact:true}).click();
+ await expect(page.locator('.rr-ambient')).toBeVisible();
+ await page.locator('#closeSettings').click();
+ await page.locator('#navRooms').click();
+ await page.getByRole('button',{name:'Wejdź',exact:true}).first().click();
+ await expect(page.locator('#scene')).toHaveAttribute('data-room','0');
+ await expect(page.locator('.rr-fx-bulb')).toHaveCount(1);
+ await expect(page.locator('.rr-fx-rain')).toHaveCount(0);
+});
