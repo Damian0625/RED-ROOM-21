@@ -1,0 +1,48 @@
+name: Offline test edition
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/package-offline.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save @playwright/test
+      - run: npx playwright install --with-deps chromium
+      - name: Verify packaged game launches offline
+        run: |
+          node <<'JS'
+          const {chromium}=require('@playwright/test');
+          const {pathToFileURL}=require('node:url');
+          (async()=>{
+            const b=await chromium.launch();
+            try{
+              const ctx=await b.newContext({offline:true});
+              const p=await ctx.newPage();
+              const errors=[];
+              p.on('pageerror',e=>errors.push(String(e)));
+              await p.goto(pathToFileURL(process.cwd()+'/dist/RED_ROOM_21.html').href);
+              await p.locator('#deal').waitFor({state:'visible'});
+              await p.locator('#deal').click();
+              if(await p.locator('#stand').isEnabled())await p.locator('#stand').click();
+              await p.locator('#navSettings').click();
+              if(!(await p.locator('#settings').isVisible()))throw Error('Settings did not open');
+              const keys=await p.evaluate(()=>Object.keys(window.RR_AUDIO_SAMPLES||{}));
+              if(keys.length<19)throw Error('Incomplete audio bank');
+              if(errors.length)throw Error(errors.join('\n'));
+              console.log('Offline HTML launch and gameplay smoke passed; audio keys:',keys.length);
+            }finally{await b.close()}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RED_ROOM_21_test
+          path: dist/RED_ROOM_21_test.zip
+          if-no-files-found: error
