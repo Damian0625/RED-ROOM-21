@@ -14,6 +14,16 @@ Nine local Ogg Vorbis recordings are embedded in audio/samples.js. All are from 
 
 Sources: https://kenney.nl/assets/casino-audio ; https://kenney.nl/assets/rpg-audio ; https://kenney.nl/assets/impact-sounds .
 CC0: https://creativecommons.org/publicdomain/zero/1.0/
-The impact and paper sounds are approximations for objects in the game. Room ambience and music remain original procedural sounds. No external requests during gameplay. Where decoding is unsupported the engine falls back to procedural effects.
+The impact and paper sounds are approximations for objects in the game. Music remains original procedural sound. Six recorded room ambience loops are now included. No external requests during gameplay. Where decoding is unsupported the engine falls back to procedural effects.
 Optional future import of jazz: Ruskerdax, Moil, CC0, https://opengameart.org/content/moil . Not embedded or auditioned yet.
 The importer and manual workflow are optional and have not been verified by a completed run. Do not overwrite the existing recorded bank without checking all nine keys.
+
+## Recorded ambience (CC0 1.0)
+Loops re-rendered from field recordings by todak-public, source https://github.com/euuuuuuan/todak-public/blob/main/CREDITS.md and assets/thirdparty/ambience_src/SOURCES.json.
+- rain_soft: joedeshon — https://freesound.org/people/joedeshon/sounds/430765/
+- crowd: psykophobia — https://freesound.org/people/psykophobia/sounds/608996/
+- cafe: arpeggio1980 — https://freesound.org/people/arpeggio1980/sounds/437461/
+- fire_hearth: uniuniversal — https://freesound.org/people/uniuniversal/sounds/620007/
+- city_wet_road: klau78 — https://freesound.org/people/klau78/sounds/648786/
+- waves_calm: profispiesser — https://freesound.org/people/profispiesser/sounds/543819/
+These six loops are reused across fourteen rooms. They are not fourteen unique recordings.
