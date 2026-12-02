@@ -14,8 +14,8 @@ Nine local Ogg Vorbis recordings are embedded in audio/samples.js. All are from 
 
 Sources: https://kenney.nl/assets/casino-audio ; https://kenney.nl/assets/rpg-audio ; https://kenney.nl/assets/impact-sounds .
 CC0: https://creativecommons.org/publicdomain/zero/1.0/
-The impact and paper sounds are approximations for objects in the game. Music remains original procedural sound. Six recorded room ambience loops are now included. No external requests during gameplay. Where decoding is unsupported the engine falls back to procedural effects.
-Optional future import of jazz: Ruskerdax, Moil, CC0, https://opengameart.org/content/moil . Not embedded or auditioned yet.
+The impact and paper sounds are approximations for objects in the game. Procedural music is the fallback when the embedded soundtrack cannot be decoded. Six recorded room ambience loops are now included. No external requests during gameplay. Where decoding is unsupported the engine falls back to procedural effects.
+Jazz: Ruskerdax, Moil, embedded in audio/music.js; not auditioned yet.
 The importer and manual workflow are optional and have not been verified by a completed run. Do not overwrite the existing recorded bank without checking all nine keys.
 
 ## Recorded ambience (CC0 1.0)
@@ -29,7 +29,7 @@ Loops re-rendered from field recordings by todak-public, source https://github.c
 These six loops are reused across fourteen rooms. They are not fourteen unique recordings.
 
 ## Separate soundtrack import (CC0)
-The following tracks are selected for the optional import; they are not shipped until audio/music.js contains the generated bank. Shortened mono MP3 versions use fades at the loop boundaries, and have not yet been auditioned.
+The four tracks below were imported successfully on 2026-12-02 and are embedded in audio/music.js. Shortened mono MP3 versions use fades at the loop boundaries. Subjective listening and license-page review are still outstanding.
 - music_dusk: iamoneabe, Night Shift — https://opengameart.org/content/night-shift
 - music_club: wipics, City Loop — https://opengameart.org/content/city-loop-0
 - jazz: Ruskerdax, Moil — https://opengameart.org/content/moil
