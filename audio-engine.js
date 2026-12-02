@@ -5,6 +5,7 @@ const defaults={master:80,music:35,ambient:65,cards:90,items:65,coins:55,mute:fa
 const rooms=[
  ["hum",65,48],["rain",72,45],["vent",90,48],["vent",100,50],["club",118,45],["club",132,43],["room",76,48],["room",82,50],["fire",72,53],["room",94,55],["fire",64,48],["city",60,52],["fire",58,50],["waves",78,48]
 ];
+const ambienceKeys=["city_wet_road","rain_soft","crowd","cafe","crowd","crowd","cafe","cafe","fire_hearth","cafe","fire_hearth","city_wet_road","fire_hearth","waves_calm"];
 function normalize(x={}){const y={...defaults};for(const k of Object.keys(defaults))if(k!=="mute"&&typeof x[k]==="number"&&Number.isFinite(x[k]))y[k]=Math.max(0,Math.min(100,x[k]));y.mute=x.mute===true;return y}
 function itemType(n){n=String(n).toLowerCase();if(/monet|grosz|kapsel/.test(n))return "coin";if(/banknot|dokument|akt własności|udział/.test(n))return "paper";if(/żeton/.test(n))return "chip";if(/plakiet|sztab/.test(n))return "heavy";if(/zegarek|pierścion/.test(n))return "metal";return "object"}
 function create(env=root){
@@ -28,14 +29,15 @@ function create(env=root){
  else if(key==="metal"){tone(bus,1800,.13,.045,"triangle",delay,1000);hiss(bus,1000,.065,.04,delay)}
  else if(key==="object"){tone(bus,240,.12,.07,"triangle",delay,75);hiss(bus,750,.07,.045,delay)}
  }
- function stopAmbient(){if(ambient){try{ambient.stop()}catch(e){}ambient=null}}
- function background(){if(!ctx||!started||ctx.state!=="running")return;stopAmbient();const [kind]=rooms[room];const src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();src.buffer=noise;src.loop=true;f.type="lowpass";f.frequency.value={hum:160,rain:2300,vent:350,club:180,room:520,fire:850,city:260,waves:540}[kind];g.gain.value={hum:.035,rain:.035,vent:.045,club:.04,room:.02,fire:.024,city:.03,waves:.055}[kind];src.connect(f);f.connect(g);g.connect(buses.ambient);src.start();ambient=src}
+ let ambientEpoch=0,ambientRecorded=false;
+ function stopAmbient(){ambientEpoch++;ambientRecorded=false;if(ambient){try{ambient.stop()}catch(e){}ambient=null}}
+ function background(){if(!ctx||!started||ctx.state!=="running")return;stopAmbient();const [kind]=rooms[room];const src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();src.buffer=noise;src.loop=true;f.type="lowpass";f.frequency.value={hum:160,rain:2300,vent:350,club:180,room:520,fire:850,city:260,waves:540}[kind];g.gain.value={hum:.035,rain:.035,vent:.045,club:.04,room:.02,fire:.024,city:.03,waves:.055}[kind];src.connect(f);f.connect(g);g.connect(buses.ambient);src.start();ambient=src;const token=ambientEpoch;void loadSample('amb_'+ambienceKeys[room]).then(buffer=>{if(!buffer||token!==ambientEpoch||!started||ctx.state!=='running')return;try{ambient.stop()}catch(e){}const a=ctx.createBufferSource(),gain=ctx.createGain();a.buffer=buffer;a.loop=true;gain.gain.value=.18;a.connect(gain);gain.connect(buses.ambient);a.start();ambient=a;ambientRecorded=true})}
  let musicSource=null,musicPending=0,musicActive=false;
  function stopMusic(){musicPending++;musicActive=false;if(musicSource){try{musicSource.stop()}catch(e){}musicSource=null}}
  async function musicRecording(){stopMusic();const token=musicPending;if(room<6||room>9)return;const buffer=await loadSample("jazz");if(!buffer||token!==musicPending||!started||ctx.state!=="running")return;const src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=buffer;src.loop=true;g.gain.value=.25;src.connect(g);g.connect(buses.music);src.start();musicSource=src;musicActive=true}
  function tick(){if(!started||ctx.state!=="running"||settings.mute)return;const [kind,bpm,base]=rooms[room];const step=beat++,degree=[0,3,7,10,7,5,3,0][step%8],f=440*Math.pow(2,(base+degree-69)/12),dur=60/bpm;
  if(!musicActive){if(step%4===0)tone("music",f/2,dur*.85,.045,"sine");tone("music",f,dur*.65,room>=6?.022:.016,room>=6?"sine":"triangle");if(room===4||room===5)tone("music",65,.17,.09,"sine",0,35)}
- if(kind==="fire"&&step%3===0)hiss("ambient",2500,.08,.024);if(kind==="rain"&&step%4===0)hiss("ambient",1800,.12,.025);if(kind==="waves"&&step%4===0)hiss("ambient",420,dur*1.7,.045);if(kind==="hum"&&step%8===0)tone("ambient",52,.7,.018,"sine");}
+ if(ambientRecorded)return;if(kind==="fire"&&step%3===0)hiss("ambient",2500,.08,.024);if(kind==="rain"&&step%4===0)hiss("ambient",1800,.12,.025);if(kind==="waves"&&step%4===0)hiss("ambient",420,dur*1.7,.045);if(kind==="hum"&&step%8===0)tone("ambient",52,.7,.018,"sine");}
  function restart(){if(loop!==null)env.clearInterval(loop);loop=null;if(!started)return;beat=0;background();void musicRecording();loop=env.setInterval(tick,60000/rooms[room][1]);tick()}
  let unlocking=null,epoch=0;
  function unlock(){if(unlocking)return unlocking;if(started&&ctx?.state==="running")return Promise.resolve(true);if(!init())return Promise.resolve(false);const current=epoch;unlocking=(async()=>{try{await ctx.resume();if(ctx.state!=="running"||current!==epoch)return false;started=true;restart();await Promise.all(["card","shuffle","flip","chip","coin","paper","metal","object","heavy"].map(loadSample));if(current!==epoch||!started)return false;return true}catch(e){return false}})().finally(()=>{unlocking=null});return unlocking}
@@ -43,5 +45,5 @@ function create(env=root){
  function pause(){epoch++;if(loop!==null)env.clearInterval(loop);loop=null;stopAmbient();stopMusic();started=false;if(ctx?.state==="running")void ctx.suspend().catch(()=>{})}
  return {get settings(){return {...settings}},get active(){return started},set,unlock,play,changeRoom,pause};
 }
-const api={create,normalize,itemType,rooms,defaults};if(typeof module!=="undefined")module.exports=api;else root.RR_AUDIO=api;
+const api={create,normalize,itemType,rooms,defaults,ambienceKeys};if(typeof module!=="undefined")module.exports=api;else root.RR_AUDIO=api;
 })(globalThis);
