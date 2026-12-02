@@ -1,0 +1,38 @@
+name: Import CC0 soundtrack
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/import-soundtrack.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: rr21-soundtrack
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Fetch and encode four soundtrack tracks
+        run: python3 tools/import-soundtrack.py
+      - name: Validate isolated music bank
+        run: |
+          node --check audio/music.js
+          node -e "global.window={};require('./audio/music.js');const s=window.RR_AUDIO_SAMPLES;for(const k of ['music_dusk','music_club','jazz','music_lounge'])if(!s[k]?.startsWith('data:audio/mpeg;base64,'))throw Error(k)"
+          node --test tests/audio-engine.test.cjs tests/assets-and-game.test.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rr21-soundtrack
+          path: audio/music.js
+      - name: Publish only soundtrack bank
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- audio/music.js
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Audio: embed four CC0 soundtrack excerpts"
+          git fetch origin main
+          git rebase origin/main
+          git push origin HEAD:main
