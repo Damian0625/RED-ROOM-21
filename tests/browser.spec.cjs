@@ -250,3 +250,17 @@ test('dealer reveals the hidden card on stand without replaying on reload',async
  await expect(page.locator('#dealer .rr-reveal')).toHaveCount(0);
  expect((await state(page)).game.balance).toBe(550);
 });
+
+test('room image is retained during stake changes and replaced only on room switch',async({page})=>{
+ await seed(page,{schema:7,owned:[],peak:50000,game:{balance:50000,bet:50}});
+ const image=page.locator('.careerroom img');
+ await expect(image).toBeVisible();
+ await image.evaluate(e=>e.dataset.stabilityProbe='yes');
+ await page.locator('#plus').click();
+ await expect(image).toHaveAttribute('data-stability-probe','yes');
+ await page.locator('#navRooms').click();
+ await page.getByRole('button',{name:'Wejdź',exact:true}).first().click();
+ await expect(page.locator('#scene')).toHaveAttribute('data-room','0');
+ await expect(page.locator('.careerroom img')).toBeVisible();
+ await expect(page.locator('.careerroom img')).not.toHaveAttribute('data-stability-probe','yes');
+});
