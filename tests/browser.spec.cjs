@@ -120,7 +120,10 @@ for(const size of [{width:1280,height:720},{width:844,height:390},{width:390,hei
        });
      });
      expect(bounds.filter(e=>!e.inside)).toEqual([]);
-     if(size.width===1280)await page.screenshot({path:test.info().outputPath('room-'+String(i+1).padStart(2,'0')+'.png')});
+     if(size.width===1280){
+       await expect.poll(()=>page.locator('.surface .card').evaluateAll(es=>es.every(e=>Number(getComputedStyle(e).opacity)===1))).toBe(true);
+       await page.screenshot({path:test.info().outputPath('room-'+String(i+1).padStart(2,'0')+'.png'),animations:'disabled'});
+     }
    }
    expect(errors).toEqual([]);
  });
