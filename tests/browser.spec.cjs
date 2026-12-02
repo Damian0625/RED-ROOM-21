@@ -295,3 +295,19 @@ test('all navigation panels open and return without changing saved wealth',async
   expect((await state(page)).game.balance).toBe(500);
  }
 });
+
+test('all fourteen ambient scenes match room and respect reduced motion',async({page})=>{
+ test.setTimeout(120000);
+ await page.emulateMedia({reducedMotion:'reduce'});
+ const balances=[500,50000,100000,250000,500000,1500000,2500000,5000000,10000000,25000000,50000000,200000000,1000000000,2500000000];
+ const effects=[['smoke','bulb'],['smoke','rain','tv'],['neon'],['neon'],['club'],['club'],['neon','candle'],['neon','candle'],['fire'],['candle'],['fire','city'],['fire','city'],['fire','water'],['water','city']];
+ for(let i=0;i<balances.length;i++){
+  const balance=balances[i];
+  await seed(page,{schema:7,owned:[],peak:balance,game:{balance,bet:50}});
+  await expect(page.locator('#scene')).toHaveAttribute('data-room',String(i));
+  const layers=page.locator('.rr-ambient i');
+  await expect(layers).toHaveCount(effects[i].length);
+  expect(await layers.evaluateAll(es=>es.map(e=>e.className))).toEqual(effects[i].map(k=>'rr-fx-'+k));
+  expect(await layers.evaluateAll(es=>es.every(e=>getComputedStyle(e).animationName==='none'))).toBe(true);
+ }
+});
