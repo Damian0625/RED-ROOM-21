@@ -464,3 +464,53 @@ test('all four real soundtracks have matched output level and peak headroom',asy
  expect(levels).toHaveLength(4);
  expect(levels.filter(x=>x.rms<.04||x.rms>.046||x.peak>.751)).toEqual([]);
 });
+
+test('bankruptcy offers explicit restart after losing last wager and resets career',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await seed(page,{schema:7,owned:[],peak:500,game:{balance:0,bet:50,phase:'play',dealer:[['10','♣'],['9','♦']],hands:[[['10','♠'],['7','♥']]],wagers:[50],shoe:[['2','♣']],active:0,roundStart:50}});
+ await page.locator('#stand').click();
+ await expect(page.locator('.rr-recovery')).toBeVisible();
+ await expect(page.locator('.rr-recovery')).toContainText('KONIEC KARIERY');
+ await expect(page.locator('#status')).toContainText('Przegrana');
+ await expect(page.locator('#status')).toContainText('Koniec kariery');
+ expect((await state(page)).game.balance).toBe(0);
+ await page.reload();
+ await expect(page.locator('.rr-recovery')).toBeVisible();
+ page.once('dialog',d=>d.accept());
+ await page.getByRole('button',{name:'Zacznij nową karierę',exact:true}).click();
+ await expect(page.locator('.rr-recovery')).toBeHidden();
+ await expect(page.locator('#deal')).toBeEnabled();
+ expect((await state(page)).game.balance).toBe(500);
+ expect((await state(page)).game.rounds).toBe(0);
+});
+test('zero cash with assets offers pawn shop rather than wiping career',async({page})=>{
+ const owned=Array(12).fill(0);owned[0]=1;
+ await seed(page,{schema:7,owned,peak:15000,game:{balance:0,bet:50}});
+ await expect(page.locator('.rr-recovery')).toContainText('Brak gotówki');
+ await page.getByRole('button',{name:'Przejdź do lombardu',exact:true}).click();
+ await expect(page.locator('#dialogTitle')).toContainText('LOMBARD');
+ expect((await state(page)).owned[0]).toBe(1);
+});
+test('larger cards, full viewport, wager physically within the table, clear round result',async({page})=>{
+ await page.setViewportSize({width:1366,height:768});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await seed(page,{schema:7,owned:[],peak:500,game:{balance:450,bet:50,phase:'play',dealer:[['10','♣'],['7','♦']],hands:[[['10','♠'],['8','♥']]],wagers:[50],shoe:[['2','♣']],active:0,roundStart:500}});
+ await expect(page.locator('#hands .card').first().locator('.rr-pips i')).toHaveCount(10);
+ await expect(page.locator('#dealer .back')).toHaveCount(1);
+ const info=await page.evaluate(()=>{
+  const rect=s=>document.querySelector(s).getBoundingClientRect();
+  const scene=rect('#scene'),table=rect('.surface'),stake=rect('.stakeitems'),card=rect('#hands .card');
+  return {scene:[scene.width,scene.height],stakeInside:stake.left>=table.left&&stake.right<=table.right+1&&stake.top>=table.top&&stake.bottom<=table.bottom+1,cardWidth:card.width};
+ });
+ expect(info.scene).toEqual([1366,768]);
+ expect(info.stakeInside).toBe(true);
+ expect(info.cardWidth).toBeGreaterThan(55);
+ await expect(page.locator('.rr-deck')).toBeVisible();
+ await page.locator('#stand').click();
+ await expect(page.locator('#status')).toContainText('Wygrana');
+ await expect(page.locator('#status')).toContainText('+0,50');
+ await expect(page.locator('.stakeitems')).toContainText('STAWKA ZAKOŃCZONEGO ROZDANIA');
+ expect((await state(page)).game.balance).toBe(550);
+ await page.reload();
+ await expect(page.locator('#status')).toContainText('Ostatnie rozdanie');
+});
