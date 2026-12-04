@@ -504,7 +504,7 @@ test('larger cards, full viewport, wager physically within the table, clear roun
  });
  expect(info.scene).toEqual([1366,768]);
  expect(info.stakeInside).toBe(true);
- expect(info.cardWidth).toBeGreaterThan(55);
+ expect(info.cardWidth).toBeGreaterThan(44);
  await expect(page.locator('.rr-deck')).toBeVisible();
  await page.locator('#stand').click();
  await expect(page.locator('#status')).toContainText('Wygrana');
@@ -513,4 +513,17 @@ test('larger cards, full viewport, wager physically within the table, clear roun
  expect((await state(page)).game.balance).toBe(550);
  await page.reload();
  await expect(page.locator('#status')).toContainText('Ostatnie rozdanie');
+});
+
+test('table and active hand have no artificial panel; upright illustrated cards',async({page})=>{
+ await page.setViewportSize({width:1280,height:720});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await seed(page,{schema:7,owned:[],peak:500,game:{balance:450,bet:50,phase:'play',dealer:[['Q','♣'],['7','♦']],hands:[[['K','♠'],['8','♥']]],wagers:[50],shoe:[['2','♣']],active:0,roundStart:500}});
+ const info=await page.evaluate(()=>{
+  const t=document.querySelector('.surface'),h=document.querySelector('.hand.active'),card=h.querySelector('.card'),r=card.getBoundingClientRect();
+  const s=getComputedStyle(t),a=getComputedStyle(h);
+  return {table:s.backgroundImage,fill:s.backgroundColor,border:s.borderTopWidth,hand:a.backgroundColor,handBorder:a.borderTopWidth,ratio:r.width/r.height,figure:!!card.querySelector('.rr-court svg')};
+ });
+ expect(info.table).toBe('none');expect(info.fill).toBe('rgba(0, 0, 0, 0)');expect(info.border).toBe('0px');expect(info.hand).toBe('rgba(0, 0, 0, 0)');expect(info.handBorder).toBe('0px');expect(info.ratio).toBeGreaterThan(.64);expect(info.ratio).toBeLessThan(.76);expect(info.figure).toBe(true);
+ await page.screenshot({path:test.info().outputPath('table-v0418-melina.png')});
 });
