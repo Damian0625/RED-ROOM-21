@@ -160,6 +160,7 @@ test('inventory categories and owned asset cards preserve wealth',async({page})=
 test('inventory supports a narrow phone viewport',async({page})=>{
  await page.setViewportSize({width:390,height:844});
  await seed(page,{schema:7,owned:[],peak:500,game:{balance:500,bet:50}});
+ await page.locator('.rr-mobile-menu').click();
  await page.locator('#navPlayers').click();
  await expect(page.locator('.inv-item')).toContainText('Kapsel');
  const panel=page.locator('#settings');expect(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+2)).toBe(true);
@@ -527,3 +528,31 @@ test('table and active hand have no artificial panel; upright illustrated cards'
  expect(info.table).toBe('none');expect(info.fill).toBe('rgba(0, 0, 0, 0)');expect(info.border).toBe('0px');expect(info.hand).toBe('rgba(0, 0, 0, 0)');expect(info.handBorder).toBe('0px');expect(info.ratio).toBeGreaterThan(.64);expect(info.ratio).toBeLessThan(.76);expect(info.figure).toBe(true);
  await page.screenshot({path:test.info().outputPath('table-v0418-melina.png')});
 });
+
+for(const viewport of [{width:375,height:667},{width:390,height:844},{width:414,height:896}]){
+ test('portrait iPhone '+viewport.width+'x'+viewport.height+' fits actual screen and separates hands',async({browser})=>{
+  const ctx=await browser.newContext({viewport,deviceScaleFactor:2,isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+  const page=await ctx.newPage();
+  try{
+   await seed(page,{schema:7,owned:[],peak:500,game:{balance:450,bet:50,phase:'play',dealer:[['Q','♣'],['7','♦']],hands:[[['10','♠'],['8','♥']]],wagers:[50],shoe:[['2','♣']],active:0,roundStart:500}});
+   const m=await page.evaluate(()=>{
+    const r=s=>document.querySelector(s).getBoundingClientRect();
+    const dealer=r('#dealer'),player=r('#hands'),card=r('#hands .card'),deck=r('.rr-deck'),stake=r('.stakeitems'),stage=r('#scene');
+    return {viewport:innerWidth,scrollWidth:document.documentElement.scrollWidth,stageWidth:stage.width,zoom:visualViewport?.scale??1,ratio:card.width/card.height,cardWidth:card.width,dealerAbove:dealer.bottom<=player.top,deckAboveStake:deck.bottom<=stake.top,stakeSeparate:stake.left>=player.right-1,controlsFit:[...document.querySelectorAll('.controls button:not([hidden])')].every(e=>{const b=e.getBoundingClientRect();return b.left>=0&&b.right<=innerWidth+1&&b.width>40}),visibleAmount:document.querySelector('.stakecaption span:last-child').textContent};
+   });
+   expect(m.viewport).toBe(viewport.width);expect(m.scrollWidth).toBeLessThanOrEqual(viewport.width+1);expect(m.stageWidth).toBe(viewport.width);expect(m.zoom).toBeCloseTo(1);expect(m.ratio).toBeGreaterThan(.67);expect(m.ratio).toBeLessThan(.76);expect(m.cardWidth).toBeGreaterThan(37);expect(m.dealerAbove).toBe(true);expect(m.deckAboveStake).toBe(true);expect(m.stakeSeparate).toBe(true);expect(m.controlsFit).toBe(true);expect(m.visibleAmount).toContain('0,50');
+   await expect(page.locator('.stakeitems .itemname').first()).toHaveCSS('clip-path','inset(50%)');
+   await expect(page.locator('#navPlayers')).toBeHidden();
+   await page.screenshot({path:test.info().outputPath('iphone-'+viewport.width+'-round.png'),fullPage:true,animations:'disabled'});
+   await page.locator('.rr-mobile-menu').tap();
+   await expect(page.locator('#navPlayers')).toBeVisible();
+   await page.locator('#navPlayers').tap();
+   await expect(page.locator('#settings')).toBeVisible();
+   await page.locator('#closeSettings').tap();
+   await page.locator('#stand').tap();
+   await expect(page.locator('#status')).toContainText('Wygrana');
+   expect((await state(page)).game.balance).toBe(550);
+   await page.screenshot({path:test.info().outputPath('iphone-'+viewport.width+'-result.png'),fullPage:true,animations:'disabled'});
+  }finally{await ctx.close()}
+ });
+}
