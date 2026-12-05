@@ -626,3 +626,37 @@ for(const viewport of [{width:844,height:338},{width:844,height:390},{width:1366
   }
  });
 }
+
+for(const [kind,player,dealer,expected,amount] of [
+ ['win',[['10','♠'],['8','♥']],[['10','♣'],['7','♦']],550,'+0,50'],
+ ['loss',[['10','♠'],['7','♥']],[['10','♣'],['9','♦']],450,'-0,50'],
+ ['draw',[['10','♠'],['8','♥']],[['10','♣'],['8','♦']],500,'0,00']
+]){
+ test('centered '+kind+' outcome replaces sidebar and does not replay',async({page})=>{
+  await page.setViewportSize({width:1280,height:720});
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await seed(page,{schema:7,owned:[],peak:500,game:{balance:450,bet:50,phase:'play',dealer,hands:[player],wagers:[50],shoe:[['2','♣']],active:0,roundStart:500}});
+  await expect(page.locator('#scene')).not.toHaveAttribute('data-outcome',/./);
+  await expect(page.locator('#status')).toHaveCSS('clip-path','inset(50%)');
+  await page.locator('#stand').click();
+  await expect(page.locator('#scene')).toHaveAttribute('data-outcome',kind);
+  await expect(page.locator('#scene')).toHaveClass(/rr-result-fresh/);
+  const result=page.locator('.rr-result-main');
+  await expect(result.locator('b')).toContainText(amount);
+  await expect(page.locator('#reaction')).toHaveCSS('clip-path','inset(50%)');
+  const g=await page.evaluate(()=>{
+   const stage=document.querySelector('#scene').getBoundingClientRect(),r=document.querySelector('#status').getBoundingClientRect(),dealer=document.querySelector('#dealer').getBoundingClientRect();
+   return {center:Math.abs((r.left+r.right-stage.left-stage.right)/2),above:r.bottom<=dealer.top,anim:getComputedStyle(document.querySelector('#hands')).animationName};
+  });
+  expect(g.center).toBeLessThan(2);expect(g.above).toBe(true);
+  if(kind==='win')expect(g.anim).toBe('rrWinningHand');
+  if(kind==='loss')expect(g.anim).toBe('rrLosingHand');
+  expect((await state(page)).game.balance).toBe(expected);
+  await expect(page.locator('#scene')).not.toHaveClass(/rr-result-fresh/);
+  await page.screenshot({path:test.info().outputPath('outcome-'+kind+'.png'),animations:'disabled'});
+  await page.reload();
+  await expect(page.locator('#scene')).not.toHaveClass(/rr-result-fresh/);
+  await expect(page.locator('.rr-result-main')).toHaveCount(0);
+  expect((await state(page)).game.balance).toBe(expected);
+ });
+}
