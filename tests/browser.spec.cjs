@@ -538,9 +538,9 @@ for(const viewport of [{width:375,height:667},{width:390,height:844},{width:414,
    const m=await page.evaluate(()=>{
     const r=s=>document.querySelector(s).getBoundingClientRect();
     const dealer=r('#dealer'),player=r('#hands'),card=r('#hands .card'),deck=r('.rr-deck'),stake=r('.stakeitems'),stage=r('#scene');
-    return {viewport:innerWidth,scrollWidth:document.documentElement.scrollWidth,stageWidth:stage.width,zoom:visualViewport?.scale??1,ratio:card.width/card.height,cardWidth:card.width,dealerAbove:dealer.bottom<=player.top,deckAboveStake:deck.bottom<=stake.top,stakeSeparate:stake.left>=player.right-1,controlsFit:[...document.querySelectorAll('.controls button:not([hidden])')].every(e=>{const b=e.getBoundingClientRect();return b.left>=0&&b.right<=innerWidth+1&&b.width>40}),visibleAmount:document.querySelector('.stakecaption span:last-child').textContent};
+    return {viewport:innerWidth,scrollWidth:document.documentElement.scrollWidth,stageWidth:stage.width,zoom:visualViewport?.scale??1,ratio:card.width/card.height,cardWidth:card.width,playerCenterError:Math.abs((player.left+player.right)/2-(stage.left+stage.right)/2),dealerAbove:dealer.bottom<=player.top,deckAboveStake:deck.bottom<=stake.top,stakeSeparate:stake.left>=player.right-1,controlsFit:[...document.querySelectorAll('.controls button:not([hidden])')].every(e=>{const b=e.getBoundingClientRect();return b.left>=0&&b.right<=innerWidth+1&&b.width>40}),visibleAmount:document.querySelector('.stakecaption span:last-child').textContent};
    });
-   expect(m.viewport).toBe(viewport.width);expect(m.scrollWidth).toBeLessThanOrEqual(viewport.width+1);expect(m.stageWidth).toBe(viewport.width);expect(m.zoom).toBeCloseTo(1);expect(m.ratio).toBeGreaterThan(.67);expect(m.ratio).toBeLessThan(.76);expect(m.cardWidth).toBeGreaterThan(37);expect(m.dealerAbove).toBe(true);expect(m.deckAboveStake).toBe(true);expect(m.stakeSeparate).toBe(true);expect(m.controlsFit).toBe(true);expect(m.visibleAmount).toContain('0,50');
+   expect(m.viewport).toBe(viewport.width);expect(m.scrollWidth).toBeLessThanOrEqual(viewport.width+1);expect(m.stageWidth).toBe(viewport.width);expect(m.zoom).toBeCloseTo(1);expect(m.ratio).toBeGreaterThan(.67);expect(m.ratio).toBeLessThan(.76);expect(m.cardWidth).toBeGreaterThan(37);expect(m.playerCenterError).toBeLessThan(2);expect(m.dealerAbove).toBe(true);expect(m.deckAboveStake).toBe(true);expect(m.stakeSeparate).toBe(true);expect(m.controlsFit).toBe(true);expect(m.visibleAmount).toContain('0,50');
    await expect(page.locator('.stakeitems .itemname').first()).toHaveCSS('clip-path','inset(50%)');
    await expect(page.locator('#navPlayers')).toBeHidden();
    await page.screenshot({path:test.info().outputPath('iphone-'+viewport.width+'-round.png'),fullPage:true,animations:'disabled'});
@@ -556,3 +556,19 @@ for(const viewport of [{width:375,height:667},{width:390,height:844},{width:414,
   }finally{await ctx.close()}
  });
 }
+
+test('player cards are centered on desktop and stay centered after drawing',async({page})=>{
+ await page.setViewportSize({width:1280,height:720});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await seed(page,{schema:7,owned:[],peak:500,game:{balance:450,bet:50,phase:'play',dealer:[['10','♣'],['7','♦']],hands:[[['3','♠'],['4','♥']]],wagers:[50],shoe:[['2','♣']],active:0,roundStart:500}});
+ const centerError=()=>page.evaluate(()=>{
+  const stage=document.querySelector('#scene').getBoundingClientRect();
+  const cards=[...document.querySelectorAll('#hands .card')].map(e=>e.getBoundingClientRect());
+  return Math.abs((Math.min(...cards.map(r=>r.left))+Math.max(...cards.map(r=>r.right)))/2-(stage.left+stage.right)/2);
+ });
+ expect(await centerError()).toBeLessThan(2);
+ await page.locator('#hit').click();
+ await expect(page.locator('#hands .card')).toHaveCount(3);
+ expect(await centerError()).toBeLessThan(2);
+ await page.screenshot({path:test.info().outputPath('centered-player-desktop.png'),animations:'disabled'});
+});
