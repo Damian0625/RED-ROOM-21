@@ -646,9 +646,9 @@ for(const [kind,player,dealer,expected,amount] of [
   await expect(page.locator('#reaction')).toHaveCSS('clip-path','inset(50%)');
   const g=await page.evaluate(()=>{
    const stage=document.querySelector('#scene').getBoundingClientRect(),r=document.querySelector('#status').getBoundingClientRect(),dealer=document.querySelector('#dealer').getBoundingClientRect();
-   return {center:Math.abs((r.left+r.right-stage.left-stage.right)/2),above:r.bottom<=dealer.top,anim:getComputedStyle(document.querySelector('#hands')).animationName};
+   const player=document.querySelector('#hands').getBoundingClientRect();return {center:Math.abs((r.left+r.right-stage.left-stage.right)/2),between:r.top>=dealer.bottom-1&&r.bottom<=player.top+1,anim:getComputedStyle(document.querySelector('#hands')).animationName};
   });
-  expect(g.center).toBeLessThan(2);expect(g.above).toBe(true);
+  expect(g.center).toBeLessThan(2);expect(g.between).toBe(true);
   if(kind==='win')expect(g.anim).toBe('rrWinningHand');
   if(kind==='loss')expect(g.anim).toBe('rrLosingHand');
   expect((await state(page)).game.balance).toBe(expected);
@@ -658,5 +658,24 @@ for(const [kind,player,dealer,expected,amount] of [
   await expect(page.locator('#scene')).not.toHaveClass(/rr-result-fresh/);
   await expect(page.locator('.rr-result-main')).toHaveCount(0);
   expect((await state(page)).game.balance).toBe(expected);
+ });
+}
+
+test('portrait suit corners inherit actual card color without a glow',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await seed(page,{schema:7,owned:[],peak:500,game:{balance:450,bet:50,phase:'play',dealer:[['10','♣'],['7','♦']],hands:[[['10','♠'],['8','♥']]],wagers:[50],shoe:[['2','♣']],active:0,roundStart:500}});
+ expect(await page.locator('#hands .corner small,#hands .cornerBottom small').evaluateAll(es=>es.every(e=>getComputedStyle(e).textShadow==='none'&&getComputedStyle(e).color===getComputedStyle(e.closest('.card')).color))).toBe(true);
+ await page.locator('#stand').click();
+ await page.screenshot({path:test.info().outputPath('portrait-outcome-v0424.png'),animations:'disabled'});
+});
+for(const size of [{width:844,height:338},{width:844,height:390}]){
+ test('landscape result fits the space between both hands '+size.height,async({page})=>{
+  await page.setViewportSize(size);await page.emulateMedia({reducedMotion:'reduce'});
+  await seed(page,{schema:7,owned:[],peak:500,game:{balance:450,bet:50,phase:'play',dealer:[['5','♠'],['7','♠'],['6','♦']],hands:[[['10','♥'],['2','♦'],['5','♣']]],wagers:[50],shoe:[['2','♣']],active:0,roundStart:500}});
+  await page.locator('#stand').click();
+  const g=await page.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect();return {gap:r('#status').top>=r('#dealer').bottom-1&&r('#status').bottom<=r('#hands').top+1}});
+  expect(g.gap).toBe(true);
+  await page.screenshot({path:test.info().outputPath('landscape-outcome-v0424-'+size.height+'.png'),animations:'disabled'});
  });
 }
