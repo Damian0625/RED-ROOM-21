@@ -679,3 +679,20 @@ for(const size of [{width:844,height:338},{width:844,height:390}]){
   await page.screenshot({path:test.info().outputPath('landscape-outcome-v0424-'+size.height+'.png'),animations:'disabled'});
  });
 }
+
+for(const viewport of [{width:390,height:844},{width:844,height:390},{width:1280,height:720}]){
+ test('enlarged physical wager stays clear of cards and deck '+viewport.width,async({page})=>{
+  await page.setViewportSize(viewport);await page.emulateMedia({reducedMotion:'reduce'});
+  await seed(page,{schema:7,owned:[],peak:500,game:{balance:450,bet:50,phase:'play',dealer:[['10','♣'],['7','♦']],hands:[[['10','♠'],['8','♥']]],wagers:[50],shoe:[['2','♣']],active:0,roundStart:500}});
+  const m=await page.evaluate(()=>{
+   const r=s=>document.querySelector(s).getBoundingClientRect();
+   const token=r('.stakeitems .item-photo'),stake=r('.stakeitems'),deck=r('.rr-deck'),stage=r('#scene');
+   const overlap=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
+   return {size:token.height,width:token.width,stageWidth:stage.width,clear:!overlap(stake,deck)&&[...document.querySelectorAll('.surface .card')].every(e=>!overlap(stake,e.getBoundingClientRect())),inside:stake.left>=stage.left&&stake.right<=stage.right&&stake.top>=stage.top&&stake.bottom<=stage.bottom};
+  });
+  expect(m.size).toBeGreaterThanOrEqual(viewport.width===390?43:m.stageWidth*.036);
+  expect(m.width).toBeGreaterThanOrEqual(viewport.width===390?40:m.stageWidth*.05);
+  expect(m.clear).toBe(true);expect(m.inside).toBe(true);
+  await page.screenshot({path:test.info().outputPath('larger-wager-'+viewport.width+'.png'),animations:'disabled'});
+ });
+}
