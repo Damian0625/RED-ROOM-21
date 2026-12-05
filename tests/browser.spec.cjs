@@ -696,3 +696,13 @@ for(const viewport of [{width:390,height:844},{width:844,height:390},{width:1280
   await page.screenshot({path:test.info().outputPath('larger-wager-'+viewport.width+'.png'),animations:'disabled'});
  });
 }
+
+test('actual Red Room casino chip has a larger readable face',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'reduce'});
+ await seed(page,{schema:7,room:6,owned:[],peak:3000000,game:{balance:2900000,bet:100000,phase:'play',dealer:[['10','♣'],['7','♦']],hands:[[['10','♠'],['8','♥']]],wagers:[100000],shoe:[['2','♣']],active:0,roundStart:3000000}});
+ const chip=page.locator('.stakeitems .physical').first();
+ await expect(chip).toHaveAttribute('title',/Żeton 1000 zł/);
+ await expect(chip.locator('img')).toBeVisible();
+ expect((await chip.locator('img').boundingBox()).height).toBeGreaterThanOrEqual(44);
+ await page.screenshot({path:test.info().outputPath('red-room-large-chip.png'),animations:'disabled'});
+});
