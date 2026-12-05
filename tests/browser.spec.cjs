@@ -503,7 +503,8 @@ test('larger cards, full viewport, wager physically within the table, clear roun
   const scene=rect('#scene'),table=rect('.surface'),stake=rect('.stakeitems'),card=rect('#hands .card');
   return {scene:[scene.width,scene.height],stakeInside:stake.left>=table.left&&stake.right<=table.right+1&&stake.top>=table.top&&stake.bottom<=table.bottom+1,cardWidth:card.width};
  });
- expect(info.scene).toEqual([1366,768]);
+ expect(info.scene[0]).toBeCloseTo(768*1648/928,0);
+ expect(info.scene[1]).toBeCloseTo(768,0);
  expect(info.stakeInside).toBe(true);
  expect(info.cardWidth).toBeGreaterThan(44);
  await expect(page.locator('.rr-deck')).toBeVisible();
@@ -593,5 +594,35 @@ for(const viewport of [{width:844,height:338},{width:844,height:390},{width:1366
   expect(layout.noCardOverlap).toBe(true);
   expect(layout.cornerColor).toBe(true);
   await page.screenshot({path:test.info().outputPath('landscape-'+viewport.width+'x'+viewport.height+'-fixed.png'),animations:'disabled'});
+ });
+}
+
+for(const viewport of [{width:844,height:338},{width:844,height:390},{width:1366,height:768}]){
+ test('original scene frame '+viewport.width+'x'+viewport.height+' contains artwork and controls',async({page})=>{
+  test.setTimeout(120000);
+  await page.setViewportSize(viewport);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  for(const [i,balance] of [500,50000,100000,250000,500000,1500000,2500000,5000000,10000000,25000000,50000000,200000000,1000000000,2500000000].entries()){
+   await seed(page,{schema:7,owned:[],peak:balance,game:{balance,bet:50}});
+   await expect(page.locator('#scene')).toHaveAttribute('data-room',String(i));
+   const metrics=await page.evaluate(()=>{
+    const stage=document.querySelector('#scene'),r=stage.getBoundingClientRect();
+    const inside=(b,a=r)=>b.left>=a.left-1&&b.right<=a.right+1&&b.top>=a.top-1&&b.bottom<=a.bottom+1;
+    const elements=[...stage.querySelectorAll('.nav button,.controls button:not([hidden]),.balanceBox,.careerbadge,.stats,.betbar,.betbar button,.status')].filter(e=>e.getClientRects().length);
+    const art=stage.querySelector('.careerroom.roomart');
+    const ar=art.getBoundingClientRect();
+    const direct=art.querySelector(':scope > img');
+    const fullArt=art.hidden||[Math.abs(ar.left-r.left),Math.abs(ar.top-r.top),Math.abs(ar.width-r.width),Math.abs(ar.height-r.height)].every(n=>n<1);
+    const photo=direct?{fit:getComputedStyle(direct).objectFit,full:Math.abs(direct.getBoundingClientRect().width-r.width)<1&&Math.abs(direct.getBoundingClientRect().height-r.height)<1}:null;
+    const nav=stage.querySelector('.nav').getBoundingClientRect();
+    return {ratio:r.width/r.height,fit:inside(r,{left:0,top:0,right:innerWidth,bottom:innerHeight}),fullArt,photo,overflow:elements.filter(e=>!inside(e.getBoundingClientRect())).map(e=>e.id||e.className),navOverflow:[...stage.querySelectorAll('.nav button')].some(e=>!inside(e.getBoundingClientRect(),nav)),border:getComputedStyle(stage).borderTopWidth};
+   });
+   expect(metrics.ratio).toBeCloseTo(1648/928,2);expect(metrics.fit).toBe(true);expect(metrics.fullArt).toBe(true);expect(metrics.overflow).toEqual([]);expect(metrics.navOverflow).toBe(false);expect(metrics.border).toBe('0px');
+   if(metrics.photo){expect(metrics.photo.full).toBe(true);expect(metrics.photo.fit).toBe('cover')}
+   if(i===0||i===6||i===13){
+    await page.locator('#deal').click();
+    await page.screenshot({path:test.info().outputPath('frame-'+viewport.width+'x'+viewport.height+'-room-'+i+'.png'),animations:'disabled'});
+   }
+  }
  });
 }
