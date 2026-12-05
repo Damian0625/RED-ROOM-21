@@ -572,3 +572,26 @@ test('player cards are centered on desktop and stay centered after drawing',asyn
  expect(await centerError()).toBeLessThan(2);
  await page.screenshot({path:test.info().outputPath('centered-player-desktop.png'),animations:'disabled'});
 });
+
+for(const viewport of [{width:844,height:338},{width:844,height:390},{width:1366,height:768}]){
+ test('landscape '+viewport.width+'x'+viewport.height+' card labels and wager never intersect',async({page})=>{
+  await page.setViewportSize(viewport);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await seed(page,{schema:7,owned:[],peak:500,game:{balance:450,bet:50,phase:'play',dealer:[['5','♠'],['7','♠'],['6','♦']],hands:[[['10','♥'],['2','♦'],['5','♣']]],wagers:[50],shoe:[['2','♣']],active:0,roundStart:500}});
+  await page.locator('#stand').click();
+  const layout=await page.evaluate(()=>{
+   const r=s=>document.querySelector(s).getBoundingClientRect();
+   const overlap=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
+   const d=r('#dealer'),p=r('#hands'),dt=r('#dealerTitle'),pt=r('.surface>div:last-child>.lane-title'),deck=r('.rr-deck'),stake=r('.stakeitems'),stage=r('#scene');
+   const all=[...document.querySelectorAll('#dealer .card,#hands .card')].map(e=>e.getBoundingClientRect());
+   return {dealerAbove:d.bottom<=p.top-2,labelsClear:all.every(c=>!overlap(c,dt)&&!overlap(c,pt)),deckClear:!overlap(deck,stake),playerCenter:Math.abs((p.left+p.right)/2-(stage.left+stage.right)/2),noCardOverlap:all.every((a,i)=>all.every((b,j)=>i===j||!overlap(a,b))),cornerColor:[...document.querySelectorAll('#hands .corner small')].every(e=>getComputedStyle(e).textShadow==='none')};
+  });
+  expect(layout.dealerAbove).toBe(true);
+  expect(layout.labelsClear).toBe(true);
+  expect(layout.deckClear).toBe(true);
+  expect(layout.playerCenter).toBeLessThan(2);
+  expect(layout.noCardOverlap).toBe(true);
+  expect(layout.cornerColor).toBe(true);
+  await page.screenshot({path:test.info().outputPath('landscape-'+viewport.width+'x'+viewport.height+'-fixed.png'),animations:'disabled'});
+ });
+}
