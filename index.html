@@ -693,14 +693,15 @@ rrMobileMenu.onclick=()=>{const open=$("scene").classList.toggle("rr-menu-open")
 $("scene").querySelector(".nav").addEventListener("click",e=>{if(e.target.closest("button"))closeMobileMenu()});
 /* Photographic tabletop props. The original catalogue and denominations remain intact. */
 const rrTablePhotoCache=new Map();
-function rrTablePhoto(name,room,original){
+function rrTablePhoto(name,room,original,qty=1){
  const t=name.toLowerCase(),n=Number((t.match(/(\d[\d ]*)\s*zł$/)?.[1]||"").replace(/ /g,""));
  const coin=/^(moneta|grosz)/.test(t),chip=t.startsWith("żeton"),plaque=t.startsWith("plakietka");
  let key=inventoryPhotoKey(name,room);
  if(chip)key=n>=1000?"premiumchip":"chip";
  const photo=key&&window.RR_ITEM_PHOTOS?.[key],source=photo||original;
  if(!source)return Promise.resolve(null);
- const cacheKey=room+"|"+name+"|"+(photo?key:"art");
+ const roundProp=coin||chip||key==="cap",copies=roundProp?Math.min(5,Math.max(1,qty)):1;
+ const cacheKey=room+"|"+name+"|"+(photo?key:"art")+"|"+copies;
  if(rrTablePhotoCache.has(cacheKey))return rrTablePhotoCache.get(cacheKey);
  const promise=new Promise(resolve=>{
   const img=new Image();
@@ -738,7 +739,22 @@ function rrTablePhoto(name,room,original){
     }
     const out=document.createElement("canvas");out.width=out.height=160;const o=out.getContext("2d");
     // Lay the objects down on the felt, not facing the screen like menu icons.
-    o.translate(80,82);o.rotate((chip||coin?-.045:-.10));o.scale(1.02,chip||coin||key==="cap"?.72:.80);o.drawImage(c,-80,-80);
+    const pixels=x.getImageData(0,0,160,160).data;
+    let left=160,top=160,right=0,bottom=0;
+    for(let yy=0;yy<160;yy++)for(let xx=0;xx<160;xx++)if(pixels[(yy*160+xx)*4+3]>100){left=Math.min(left,xx);right=Math.max(right,xx);top=Math.min(top,yy);bottom=Math.max(bottom,yy)}
+    if(right<=left||bottom<=top){left=top=0;right=bottom=159}
+    const sw=right-left+1,sh=bottom-top+1,ratio=roundProp?.62:.80;
+    const scatter=key==="cap";
+    const offsets=[[-27,10,-.27],[23,18,.23],[3,-14,.08],[-21,-19,-.16],[25,-9,.33]];
+    const count=copies,extent=count===1?150:scatter?88:132;
+    const scale=Math.min(extent/sw,(count===1?126:scatter?83:92)/(sh*ratio));
+    const dw=sw*scale,dh=sh*scale*ratio;
+    for(let j=0;j<count;j++){
+      const off=scatter&&count>1?offsets[j]:[count===1?0:(j%2?1.5:-1.5),count===1?0:(count-1-j)*5-(count-1)*2.5,-.06+j*.022];
+      o.save();o.translate(80+off[0],80+off[1]);o.rotate(off[2]);
+      o.shadowColor="rgba(14,8,4,.58)";o.shadowBlur=3;o.shadowOffsetX=1;o.shadowOffsetY=3;
+      o.drawImage(c,left,top,sw,sh,-dw/2,-dh/2,dw,dh);o.restore();
+    }
     resolve(out.toDataURL("image/png"));
    }catch(e){resolve(null)}
   };
@@ -749,7 +765,10 @@ function rrTablePhoto(name,room,original){
 function rrDressTableItem(item){
  const name=item.querySelector(".itemname")?.textContent,im=item.querySelector("img");if(!name||!im)return;
  const room=Number($("scene").dataset.room)||0;
- rrTablePhoto(name,room,im.getAttribute("src")).then(src=>{
+ const qty=Number(item.querySelector(".qty")?.textContent.replace(/\D/g,""))||1;
+ item.dataset.qty=String(qty);
+ if(qty===1)item.querySelector(".qty")?.setAttribute("hidden","");
+ rrTablePhoto(name,room,im.getAttribute("src"),qty).then(src=>{
   if(!src||!item.isConnected||item.querySelector("img")!==im)return;
   im.src=src;im.classList.add("rr-table-photo");
  });
@@ -802,7 +821,66 @@ render=function(animate=false){
  }
  rrOutcomeRound=game.rounds;
 };
+/* Keep the tabletop stakes in the play area, with the amount below the physical object. */
+const rrTableLayout=document.createElement("style");
+rrTableLayout.textContent=`
+#scene.stage .stakeitems{align-items:center;align-content:flex-end;justify-content:center;max-height:none;gap:0 .2cqw}
+#scene.stage .stakeitems .physical{order:0;flex-shrink:0;filter:none}
+#scene.stage .stakeitems .physical .rr-table-photo{filter:drop-shadow(.08cqw .13cqw .11cqw #160d0870);mix-blend-mode:normal}
+#scene.stage .stakeitems .physical .qty{right:5%;bottom:10%;font-size:clamp(8px,.86cqw,14px);background:#20140db0;padding:1px 3px;border-radius:4px}
+#scene.stage .stakeitems .physical .qty[hidden]{display:none!important}
+#scene.stage .stakeitems .stakecaption{order:1;flex:0 0 100%;font-size:clamp(9px,.92cqw,15px);line-height:1.1;text-shadow:0 1px 3px #000;white-space:nowrap;margin-top:-.15cqw}
+#scene.stage .stakeitems .stakecaption>span:last-child{padding:0!important}
+#scene .rr-portrait-felt{display:none}
+@media(orientation:landscape){
+ #scene.stage .stakeitems,#scene.stage.melina-photographic .stakeitems,#scene.stage.career-alt.melina-photographic .stakeitems{left:61.5%!important;right:26%!important;bottom:22%!important;max-height:none;--rr-wager-size:min(6cqw,10.6dvh)}
+ #scene.stage .stakeitems:has(.physical:nth-child(3)){--rr-wager-size:min(5.1cqw,8.9dvh)}
+ #scene.stage .stakeitems:has(.physical:nth-child(4)){--rr-wager-size:min(4cqw,7dvh)}
+ #scene.stage .stakeitems:has(.physical:nth-child(5)){--rr-wager-size:min(2.8cqw,4.7dvh)}
+ #scene.stage .stakeitems:has(.physical:nth-child(4)) .physical{width:calc(33.333% - .15cqw)}
+ #scene.stage .stakeitems:has(.physical:nth-child(5)) .physical{width:calc(25% - .15cqw)}
+ #scene.stage .stakeitems[data-rr-crowded="1"]{left:67%!important;right:24.5%!important;--rr-wager-size:min(4.5cqw,7.8dvh)}
+}
+@media(orientation:portrait){
+ #scene.stage .rr-portrait-felt{display:block;position:absolute;pointer-events:none;z-index:1;left:0;right:0;top:41%;bottom:23.6%;background-color:var(--rr-felt-base,#38261e);background-image:linear-gradient(180deg,#0000 0%,#0001 35%,#0007 100%),var(--rr-felt-photo,none),radial-gradient(ellipse at 48% 10%,#ffffff16,transparent 70%);background-size:100% 100%,auto 100%,100% 100%;background-repeat:no-repeat,repeat, no-repeat;mask-image:linear-gradient(to bottom,transparent,#000 10%,#000 92%,transparent);box-shadow:none}
+ #scene.stage .surface,#scene.stage.career-alt .surface,#scene.stage.career-alt.melina-photographic .surface,#scene.stage.career-alt.backstage-photographic .surface,#scene.stage .surface:has(.hand:nth-child(2)){top:39%!important;bottom:31%!important;z-index:2}
+ #scene.stage .stakeitems,#scene.stage.melina-photographic .stakeitems,#scene.stage.career-alt.melina-photographic .stakeitems{left:68%!important;right:3%!important;bottom:31.2%!important;max-height:none;--rr-wager-size:66px;gap:0 2px}
+ #scene.stage .stakeitems:has(.physical:nth-child(3)){--rr-wager-size:48px}
+ #scene.stage .stakeitems:has(.physical:nth-child(4)){--rr-wager-size:37px}
+ #scene.stage .stakeitems:has(.physical:nth-child(5)){--rr-wager-size:29px}
+ #scene.stage .stakeitems .stakecaption{font-size:11px;margin-top:-2px}
+ #scene.stage .stakeitems[data-rr-crowded="1"]{left:78%!important;right:2%!important;--rr-wager-size:49px}
+}
+`;
+document.head.append(rrTableLayout);
+const rrFelt=document.createElement("div");rrFelt.className="rr-portrait-felt";rrFelt.setAttribute("aria-hidden","true");$("scene").prepend(rrFelt);
+const rrFeltColors=["#25352b","#392521","#3a302a","#312d2a","#252b38","#29243a","#581c1d","#4b2024","#3c2c20","#483628","#292e36","#252a32","#3a2f21","#342820"];
+let rrFeltRoom=-1;
+function rrUpdateTableLayout(){
+ const scene=$("scene"),room=Number(scene.dataset.room)||0,stake=scene.querySelector(".stakeitems");
+ if(stake){
+  const cards=[...scene.querySelectorAll("#hands .card")],wide=cards.length>=5||scene.querySelectorAll("#hands .hand").length>1;
+  stake.dataset.rrCrowded=wide?"1":"0";
+ }
+ if(room===rrFeltRoom)return;
+ rrFeltRoom=room;rrFelt.style.setProperty("--rr-felt-base",rrFeltColors[room]||"#392a22");
+ rrFelt.style.removeProperty("--rr-felt-photo");
+ const sample=({0:[.57,.82,.16,.065],2:[.60,.79,.13,.06],3:[.60,.79,.13,.06],6:[.55,.69,.14,.045]})[room];
+ const src=room===6?scene.style.getPropertyValue("--rr-original-room").match(/data:image\/[^"')]+/)?.[0]:scene.querySelector(".careerroom>img")?.src;
+ if(!sample||!src)return;
+ const img=new Image();
+ img.onload=()=>{
+  if(rrFeltRoom!==room)return;
+  try{
+   const c=document.createElement("canvas");c.width=256;c.height=128;
+   const x=c.getContext("2d");x.drawImage(img,sample[0]*img.naturalWidth,sample[1]*img.naturalHeight,sample[2]*img.naturalWidth,sample[3]*img.naturalHeight,0,0,256,128);
+   x.fillStyle="rgba(0,0,0,.25)";x.fillRect(0,0,256,128);
+   rrFelt.style.setProperty("--rr-felt-photo",'url("'+c.toDataURL("image/jpeg",.88)+'")');
+  }catch(e){}
+ };img.src=src;
+}
+const rrLayoutRender=render;render=function(animate=false){rrLayoutRender(animate);rrUpdateTableLayout()};
 render(false);
-document.querySelector(".version").textContent="v0.4.27 • PRZEDMIOTY NA STOLE • PLN";
+document.querySelector(".version").textContent="v0.4.28 • STAWKA NA STOLE • PLN";
 
 </script></body></html>
